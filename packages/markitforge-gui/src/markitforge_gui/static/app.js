@@ -1352,13 +1352,24 @@
       .catch(() => {});
 
     const fileInput = $("file-input");
-    $("choose-btn").addEventListener("click", () => fileInput.click());
+    // The format cards narrow the picker to one kind of file; the buttons open it wide.
+    const pickFiles = (accept) => { fileInput.accept = accept || ""; fileInput.click(); };
+    $("choose-btn").addEventListener("click", () => pickFiles(""));
+    $("hero-choose-btn").addEventListener("click", () => pickFiles(""));
+    for (const card of document.querySelectorAll(".format-card")) {
+      card.addEventListener("click", () => {
+        if (card.dataset.url !== undefined) { $("url-input").focus(); return; }
+        pickFiles(card.dataset.accept);
+      });
+    }
     fileInput.addEventListener("change", () => {
       addFiles(fileInput.files);
       fileInput.value = "";
+      fileInput.accept = "";
     });
     const folderInput = $("folder-input");
     $("folder-btn").addEventListener("click", () => folderInput.click());
+    $("hero-folder-btn").addEventListener("click", () => folderInput.click());
     folderInput.addEventListener("change", () => {
       addFolderFiles(folderInput.files);
       folderInput.value = "";

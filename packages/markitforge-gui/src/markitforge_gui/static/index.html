@@ -188,15 +188,56 @@
 
     <section id="viewer" class="viewer" tabindex="-1" aria-label="Result">
       <div id="viewer-empty" class="viewer-empty">
-        <div class="empty-card">
-          <h1>Files to Markdown.</h1>
-          <p class="lede">Drop a document anywhere in this window.</p>
-          <ol class="steps">
-            <li><strong>Add a file</strong>, or paste a link.</li>
-            <li><strong>Check the result</strong> as a preview, as Markdown, or beside the original.</li>
-            <li><strong>Download</strong> the .md file, or copy the text.</li>
-          </ol>
-        </div>
+        <section class="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">Any document, clean <span class="grad">Markdown</span>.</h1>
+          <p class="lede">Drop a file anywhere in this window, or start with a format below. Everything runs on this computer.</p>
+          <div class="hero-actions">
+            <button type="button" id="hero-choose-btn" class="btn primary large">Choose files</button>
+            <button type="button" id="hero-folder-btn" class="btn large">Choose folder</button>
+          </div>
+          <div class="format-grid">
+            <button type="button" class="format-card" data-accept=".pdf,application/pdf">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6M9 9h2"/></svg></span>
+              <span class="format-title">PDF</span>
+              <span class="format-desc">Text, tables, headings and page markers. Scanned pages with recognition on.</span>
+            </button>
+            <button type="button" class="format-card" data-accept=".docx,.doc,.rtf,.odt,.pages">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 12h7M9 15.5h7M9 19h4"/></svg></span>
+              <span class="format-title">Word</span>
+              <span class="format-desc">Headings, lists, tables, images and equations from .docx, .doc, .rtf and .odt.</span>
+            </button>
+            <button type="button" class="format-card" data-accept=".pptx,.ppt,.odp,.key">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v12H3zM12 16v4M8 20h8M7 12l3-3 3 2 4-4"/></svg></span>
+              <span class="format-title">PowerPoint</span>
+              <span class="format-desc">One section per slide, with notes, tables and chart data.</span>
+            </button>
+            <button type="button" class="format-card" data-accept=".xlsx,.xls,.ods,.csv,.tsv,.numbers">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14"/></svg></span>
+              <span class="format-title">Excel</span>
+              <span class="format-desc">Each sheet as a table. Also .csv, .tsv and OpenDocument spreadsheets.</span>
+            </button>
+            <button type="button" class="format-card" data-accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15.5 9.5h.01"/></svg></span>
+              <span class="format-title">Images</span>
+              <span class="format-desc">Photo details, and a description or the text in the picture with recognition on.</span>
+            </button>
+            <button type="button" class="format-card" data-accept=".eml,.msg,message/rfc822">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></span>
+              <span class="format-title">Email</span>
+              <span class="format-desc">Headers, body and attachments from .eml and Outlook .msg files.</span>
+            </button>
+            <button type="button" class="format-card" data-url="">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
+              <span class="format-title">Web page</span>
+              <span class="format-desc">An article, a Wikipedia page or a YouTube video, by its address.</span>
+            </button>
+            <button type="button" class="format-card" data-accept=".zip,.epub,.html,.htm,.mht,.mhtml,.ipynb,.json,.xml,.txt,.md">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16v13H4zM4 7l2-3h12l2 3M10 11h4"/></svg></span>
+              <span class="format-title">More</span>
+              <span class="format-desc">ZIP archives, EPUB books, saved web pages, notebooks, JSON, XML and text.</span>
+            </button>
+          </div>
+        </section>
       </div>
 
       <div id="viewer-status" class="viewer-status" hidden>

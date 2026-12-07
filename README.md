@@ -17,6 +17,11 @@ MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/mar
 ## Desktop app
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/gui-home-dark.jpg">
+  <img alt="MarkitForge start screen: a drop zone, and one card per supported format" src="assets/screenshots/gui-home-light.jpg" width="800">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/gui-dark.jpg">
   <img alt="MarkitForge: a converted PDF shown as rendered Markdown next to the file list" src="assets/screenshots/gui-light.jpg" width="800">
 </picture>
