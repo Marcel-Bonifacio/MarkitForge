@@ -772,6 +772,8 @@ def create_app(
             # Only when asked: a client makes some converters send images out.
             kwargs["llm_client"] = llm.client()
             kwargs["llm_model"] = llm.model
+            if llm.prompt:
+                kwargs.setdefault("llm_prompt", llm.prompt)
         return kwargs
 
     def with_job(kwargs: Dict[str, Any], job: Job) -> Dict[str, Any]:

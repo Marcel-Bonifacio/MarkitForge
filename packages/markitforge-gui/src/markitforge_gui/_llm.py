@@ -88,6 +88,13 @@ class LLMSettings:
         client_factory: Optional[Callable[..., Any]] = None,
     ) -> None:
         cfg = dict(config_llm or {})
+        # The same environment overrides the CLI honours.
+        for key, env in (
+            ("model", "MARKITFORGE_LLM_MODEL"),
+            ("base_url", "MARKITFORGE_LLM_BASE_URL"),
+        ):
+            if os.environ.get(env):
+                cfg[key] = os.environ[env]
         self._lock = threading.Lock()
         self._client_factory = client_factory
         base_url = cfg.get("base_url") if isinstance(cfg.get("base_url"), str) else None
@@ -97,6 +104,10 @@ class LLMSettings:
         self._env_key_urls = {self.base_url, "https://api.openai.com/v1"}
         model = cfg.get("model") if isinstance(cfg.get("model"), str) else None
         self.model = model or DEFAULT_LOCAL_MODEL
+        prompt = cfg.get("prompt")
+        self.prompt: Optional[str] = (
+            prompt if isinstance(prompt, str) and prompt else None
+        )
         self.provider = "local" if is_loopback_url(self.base_url) else "openai"
         env_name = cfg.get("api_key_env")
         self.key_env = (

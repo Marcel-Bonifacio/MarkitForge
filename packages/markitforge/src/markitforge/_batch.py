@@ -286,14 +286,14 @@ def run_batch(
 
         converter = MarkitForge(**(instance_kwargs or {}))
 
-    def make_executor() -> Executor:
+    def make_executor(max_workers: int) -> Executor:
         if use_processes:
             return ProcessPoolExecutor(
-                max_workers=workers,
+                max_workers=max_workers,
                 initializer=cast(Any, _process_worker_init),
                 initargs=cast(Any, (instance_kwargs,)),
             )
-        return ThreadPoolExecutor(max_workers=max(1, workers))
+        return ThreadPoolExecutor(max_workers=max(1, max_workers))
 
     def submit(executor: Executor, item: BatchItem) -> Any:
         if use_processes:
@@ -321,28 +321,34 @@ def run_batch(
             print(f"{tag} FAIL  {o.item.source}: {o.message}", file=sys.stderr)
 
     pending = list(items)
+    # After a worker process dies (a crash in a native library, out of memory)
+    # the rest run one at a time, so the file that kills a worker is known and
+    # reported while the others still get converted.
+    one_at_a_time = False
     try:
         while pending:
-            executor = make_executor()
-            futures = {submit(executor, i): i for i in pending}
-            before = len(pending)
+            executor = make_executor(1 if one_at_a_time else workers)
             try:
-                for fut in as_completed(futures):
-                    report(fut.result())
-                    pending.remove(futures[fut])
-            except BrokenProcessPool:
-                # A worker died (a crash in a native library, out of memory).
-                # The finished items are kept; the rest get a fresh pool.
-                _stop(executor)
-                if len(pending) == before:
-                    # No progress at all: the remaining items crash the worker.
-                    for i in pending:
-                        report(BatchOutcome(i, False, "worker process crashed"))
-                    pending = []
+                if one_at_a_time:
+                    while pending:
+                        report(submit(executor, pending[0]).result())
+                        pending.pop(0)
                 else:
+                    futures = {submit(executor, i): i for i in pending}
+                    for fut in as_completed(futures):
+                        report(fut.result())
+                        pending.remove(futures[fut])
+            except BrokenProcessPool:
+                _stop(executor)
+                if one_at_a_time:
+                    report(
+                        BatchOutcome(pending.pop(0), False, "worker process crashed")
+                    )
+                else:
+                    one_at_a_time = True
                     print(
-                        "A worker process crashed; retrying the remaining "
-                        f"{len(pending)} file(s).",
+                        "A worker process crashed; converting the remaining "
+                        f"{len(pending)} file(s) one at a time.",
                         file=sys.stderr,
                     )
                 continue

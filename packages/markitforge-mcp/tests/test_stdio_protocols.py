@@ -49,6 +49,7 @@ def run_server(requests, expected_responses):
         text=True,
     )
     responses = []
+    reader = None
     try:
         for request in requests:
             process.stdin.write(json.dumps(request) + "\n")
@@ -71,6 +72,9 @@ def run_server(requests, expected_responses):
         process.stdin.close()
         process.terminate()
         process.wait(timeout=10)
+        if reader is not None:
+            reader.join(timeout=5)
+        process.stdout.close()
     return sorted(responses, key=lambda response: response["id"])
 
 

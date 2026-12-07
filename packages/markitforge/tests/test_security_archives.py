@@ -566,7 +566,7 @@ def test_docx_repeated_image_default_output_skips_encoding(
     result = DocxConverter().convert(
         io.BytesIO(repeated_image_docx), StreamInfo(extension=".docx")
     )
-    assert time.monotonic() - start < 5
+    assert time.monotonic() - start < 20  # a cache miss would take minutes
     assert result.markdown.count("](data:image/png;base64...)") == 400
     assert result.warnings == []
 

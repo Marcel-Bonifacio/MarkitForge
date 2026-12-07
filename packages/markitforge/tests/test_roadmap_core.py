@@ -9,6 +9,8 @@ import json
 import os
 import subprocess
 import sys
+import atexit
+import shutil
 import tempfile
 import threading
 from pathlib import Path
@@ -35,6 +37,7 @@ PNG = b"\x89PNG\r\n\x1a\n"
 # An empty config file, so the CLI never reads the user's own.
 EMPTY_CONFIG = Path(tempfile.mkdtemp(prefix="mf-config-")) / "config.toml"
 EMPTY_CONFIG.write_text("")
+atexit.register(shutil.rmtree, EMPTY_CONFIG.parent, True)
 
 
 def run(*args, env=None):

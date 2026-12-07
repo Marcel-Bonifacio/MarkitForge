@@ -200,7 +200,6 @@ input::placeholder { color: var(--faint); }
   background: var(--surface-2);
 }
 :root[data-theme="dark"] .sidebar,
-:root:not([data-theme]) .sidebar { border-right: 1px solid var(--hairline); }
 
 .viewer { min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: none; }
 
@@ -222,7 +221,6 @@ input::placeholder { color: var(--faint); }
 .dropzone .btn { min-height: 36px; padding: 6px 16px; }
 .dropzone .btn:not(.primary) { background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
 :root[data-theme="dark"] .dropzone .btn:not(.primary),
-:root:not([data-theme]) .dropzone .btn:not(.primary) { background: var(--surface-3); box-shadow: none; }
 #dz-folder-help { margin: 0; color: var(--faint); font-size: 12px; }
 
 .url-row { display: flex; gap: 8px; }
@@ -263,7 +261,7 @@ input::placeholder { color: var(--faint); }
 .key-state { margin: 6px 0; font-size: 13px; color: var(--ok); }
 .ai-buttons { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .ai-buttons .btn { background: var(--surface); box-shadow: 0 0 0 1px var(--hairline); }
-:root[data-theme="dark"] .ai-buttons .btn, :root:not([data-theme]) .ai-buttons .btn { background: var(--surface-3); box-shadow: none; }
+:root[data-theme="dark"] .ai-buttons .btn { background: var(--surface-3); box-shadow: none; }
 
 /* ---------- file list ---------- */
 
@@ -378,7 +376,6 @@ input::placeholder { color: var(--faint); }
 .tabs [role="tab"]:hover { color: var(--text); }
 .tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 :root[data-theme="dark"] .tabs [role="tab"][aria-selected="true"],
-:root:not([data-theme]) .tabs [role="tab"][aria-selected="true"] { background: var(--surface-3); }
 .badge {
   display: inline-grid; place-items: center;
   min-width: 18px; height: 18px; padding: 0 6px;
@@ -539,7 +536,7 @@ textarea.source[readonly] { color: var(--muted); }
   border: 0; border-radius: var(--radius); padding: 24px;
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
 }
-:root[data-theme="dark"] .dialog, :root:not([data-theme]) .dialog { background: var(--surface-2); }
+:root[data-theme="dark"] .dialog { background: var(--surface-2); }
 .dialog::backdrop { background: rgba(0, 0, 0, .4); backdrop-filter: blur(6px); }
 .dialog h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
 .dialog p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
@@ -558,7 +555,6 @@ textarea.source[readonly] { color: var(--muted); }
 .theme-switch button:hover { color: var(--text); }
 .theme-switch button[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 :root[data-theme="dark"] .theme-switch button[aria-checked="true"],
-:root:not([data-theme]) .theme-switch button[aria-checked="true"] { background: var(--surface-3); }
 .theme-switch .icon { width: 14px; height: 14px; }
 .theme-switch .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -584,4 +580,14 @@ textarea.source[readonly] { color: var(--muted); }
   .topbar { padding: 0 12px; }
   .top-actions .btn { padding: 4px 8px; }
   .url-row { flex-direction: column; }
+}
+
+/* "System" theme: the dark-only rules above, applied only when the OS is dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .sidebar { border-right: 1px solid var(--hairline); }
+  :root:not([data-theme]) .dropzone .btn:not(.primary) { background: var(--surface-3); box-shadow: none; }
+  :root:not([data-theme]) .ai-buttons .btn { background: var(--surface-3); box-shadow: none; }
+  :root:not([data-theme]) .tabs [role="tab"][aria-selected="true"] { background: var(--surface-3); }
+  :root:not([data-theme]) .dialog { background: var(--surface-2); }
+  :root:not([data-theme]) .theme-switch button[aria-checked="true"] { background: var(--surface-3); }
 }

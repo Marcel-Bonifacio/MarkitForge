@@ -74,6 +74,7 @@ LIMIT_KEYS = {
 # Limits that belong to the MarkitForge(...) constructor (fetching).
 INSTANCE_LIMIT_KEYS = {
     "max_download_bytes",
+    "fetch_timeout",
     "fetch_deadline",
     "max_redirects",
     "block_private_networks",
@@ -144,7 +145,7 @@ def load_config(path: Optional[os.PathLike] = None) -> Config:
             raise ValueError(f"Config file not found: {p}")
         return Config(path=None)
     try:
-        data = tomllib.loads(p.read_text(encoding="utf-8"))
+        data = tomllib.loads(p.read_text(encoding="utf-8-sig"))
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ValueError(f"Could not read config file {p}: {exc}") from exc
 

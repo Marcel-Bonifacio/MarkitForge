@@ -448,7 +448,11 @@ def main():
             if fields:
                 docintel_kwargs["docintel_query_fields"] = fields
 
-        markitforge = MarkitForge(enable_plugins=args.use_plugins, **docintel_kwargs)
+        markitforge = MarkitForge(
+            enable_plugins=args.use_plugins,
+            **_instance_kwargs(args, config),
+            **docintel_kwargs,
+        )
     elif args.use_cu:
         if args.cu_endpoint is None:
             _exit_with_error(
@@ -477,7 +481,11 @@ def main():
                     _exit_with_error(f"Unknown file type: {name}")
             cu_kwargs["cu_file_types"] = cu_types
 
-        markitforge = MarkitForge(enable_plugins=args.use_plugins, **cu_kwargs)
+        markitforge = MarkitForge(
+            enable_plugins=args.use_plugins,
+            **_instance_kwargs(args, config),
+            **cu_kwargs,
+        )
     else:
         markitforge = MarkitForge(
             enable_plugins=args.use_plugins, **_instance_kwargs(args, config)
@@ -535,7 +543,7 @@ def main():
     for warning in result.warnings:
         print(f"warning: {warning}", file=sys.stderr)
 
-    _handle_output(args, result)
+    _handle_output(args, result, options)
 
 
 def _load_config(args):
@@ -581,7 +589,14 @@ def _llm_client(args, config):
         kwargs["api_key"] = api_key
     elif base_url:
         kwargs["api_key"] = "not-needed"  # local servers such as Ollama
-    return OpenAI(**kwargs)
+    try:
+        return OpenAI(**kwargs)
+    except Exception as exc:  # noqa: BLE001 - openai.OpenAIError and friends
+        _exit_with_error(
+            f"Could not set up the LLM client: {exc}\n"
+            f"Set {key_env or 'OPENAI_API_KEY'} (or --llm-api-key-env NAME), "
+            "or pass --llm-base-url for a local server."
+        )
 
 
 def _conversion_options(args, config=None) -> Dict[str, Any]:
@@ -624,12 +639,16 @@ def _conversion_options(args, config=None) -> Dict[str, Any]:
             and opts.get("ocr_engine", "auto") != "tesseract"
         )
     )
-    if args.describe_images or args.transcribe_formulas:
-        if not model:
-            _exit_with_error(
-                "--describe-images and --transcribe-formulas need --llm-model "
-                "(or MARKITFORGE_LLM_MODEL, or [llm] model in the config file)."
-            )
+    if (
+        args.describe_images
+        or args.transcribe_formulas
+        or opts.get("describe_images")
+        or opts.get("transcribe_formulas")
+    ) and not model:
+        _exit_with_error(
+            "describe_images and transcribe_formulas need --llm-model "
+            "(or MARKITFORGE_LLM_MODEL, or [llm] model in the config file)."
+        )
     if wants_llm and model:
         opts["llm_client"] = _llm_client(args, config)
         opts["llm_model"] = model
@@ -676,7 +695,9 @@ def _progress_printer():
     return show
 
 
-def _render(args, result: DocumentConverterResult) -> str:
+def _render(
+    args, result: DocumentConverterResult, options: Optional[Dict[str, Any]] = None
+) -> str:
     """The text to write for one result, honouring the output flags."""
     from ._batch import render_output
 
@@ -691,10 +712,16 @@ def _render(args, result: DocumentConverterResult) -> str:
             prefix = assets_dir.resolve().as_posix()
     opts = {
         "pages": args.pages,
+        "page_markers": bool((options or {}).get("page_markers")),
         "as_json": args.json,
         "front_matter": args.front_matter,
         "chunks": _chunk_opts(args),
     }
+    if args.pages and not result.pages:
+        print(
+            "warning: this file has no page information; writing the whole document.",
+            file=sys.stderr,
+        )
     try:
         return render_output(
             result,
@@ -707,11 +734,13 @@ def _render(args, result: DocumentConverterResult) -> str:
         _exit_with_error(f"--pages: {exc}" if args.pages else str(exc))
 
 
-def _handle_output(args, result: DocumentConverterResult):
+def _handle_output(
+    args, result: DocumentConverterResult, options: Optional[Dict[str, Any]] = None
+):
     """Handle output to stdout or file"""
     if args.progress:
         print(file=sys.stderr)
-    text = _render(args, result)
+    text = _render(args, result, options)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as f:
             f.write(text)

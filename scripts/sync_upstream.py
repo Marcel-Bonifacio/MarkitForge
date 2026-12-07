@@ -106,7 +106,7 @@ def merge_file(ours: str, base: str, theirs: str) -> Tuple[str, bool]:
         paths = []
         for name, content in (("ours", ours), ("base", base), ("theirs", theirs)):
             p = Path(tmp) / name
-            p.write_text(content, encoding="utf-8")
+            p.write_text(content, encoding="utf-8", newline="\n")
             paths.append(str(p))
         r = subprocess.run(
             [

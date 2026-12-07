@@ -192,8 +192,25 @@ def _convert_sync(uri: str, **options: Any):
     if _block_private_urls:
         instance["block_private_networks"] = True
     converter = MarkitForge(enable_plugins=check_plugins_enabled(), **instance)
+    kwargs = {**config.conversion_kwargs(), **options}
+    needs_llm = (
+        kwargs.get("describe_images")
+        or kwargs.get("transcribe_formulas")
+        or (
+            kwargs.get("ocr_scanned_pages")
+            and kwargs.get("ocr_engine", "auto") != "tesseract"
+        )
+    )
+    if needs_llm and config.llm.get("model"):
+        # Only when a feature needs it: a client makes converters send images out.
+        client = config.llm_client()
+        if client is not None:
+            kwargs["llm_client"] = client
+            kwargs["llm_model"] = config.llm["model"]
+            if config.llm.get("prompt"):
+                kwargs.setdefault("llm_prompt", config.llm["prompt"])
     try:
-        return converter.convert_uri(uri, **{**config.limits, **options})
+        return converter.convert_uri(uri, **kwargs)
 
     # SDK 2.x only exposes ToolError messages.
     except UnsupportedFormatException as exc:
@@ -226,13 +243,13 @@ async def _convert(uri: str, **options: Any):
     return await asyncio.to_thread(_convert_sync, uri, **options)
 
 
-def _apply_pages(result: Any, pages: Optional[str]) -> str:
+def _apply_pages(result: Any, pages: Optional[str], markers: bool = False) -> str:
     if not pages:
         return result.markdown
     if len(pages) > 1000:
         raise ToolError("pages: range is too long.")
     try:
-        return result.select_pages(pages)
+        return result.select_pages(pages, markers=markers)
     except ValueError as exc:
         raise ToolError(f"pages: {exc}") from exc
 
@@ -261,7 +278,7 @@ async def convert_to_markdown(
     """
     options = {"page_markers": True} if page_markers else {}
     result = await _convert(uri, **options)
-    text = _apply_pages(result, pages)
+    text = _apply_pages(result, pages, page_markers)
     if max_chars is not None and max_chars > 0 and len(text) > max_chars:
         cut = len(text) - max_chars
         text = (
@@ -286,7 +303,7 @@ async def convert_to_file(
     """
     options = {"page_markers": True} if page_markers else {}
     result = await _convert(uri, **options)
-    text = _apply_pages(result, pages)
+    text = _apply_pages(result, pages, page_markers)
     stem = filename or os.path.basename(urlparse(uri).path) or "document"
     target = await asyncio.to_thread(
         _write_new_file,

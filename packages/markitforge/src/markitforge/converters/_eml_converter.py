@@ -275,6 +275,8 @@ class EmlConverter(DocumentConverter):
                     if isinstance(child, Message):
                         yield from walk(child, depth + 1, inner)
                 return
+            if content_type.startswith("multipart/"):
+                return  # a multipart with no parts: nothing to show
             yield _Leaf(part, alternative=alternative, attached_message=False)
 
         leaves.extend(walk(message, 0, None))
