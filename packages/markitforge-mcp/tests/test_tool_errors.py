@@ -45,7 +45,7 @@ def original_cause(exc):
                 / "markitforge/tests/test_files/random.bin"
             ).as_uri(),
             UnsupportedFormatException,
-            "No converter attempted a conversion",
+            "No converter accepts this file type",
         ),
         (
             "gopher://example.com/sample.pdf",

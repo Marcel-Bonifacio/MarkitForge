@@ -252,7 +252,7 @@ async def convert_to_markdown(
     page_markers: bool = False,
     max_chars: Optional[int] = None,
 ) -> str:
-    """Convert a resource described by an http:, https:, file: or data: URI to markdown.
+    """Convert a resource described by an http:, https:, file: or data: URI to Markdown.
 
     pages: only return these pages/slides/sheets, e.g. "1-3,7" (PDF, PPTX, XLSX, DOCX).
     page_markers: put <!-- page N --> between pages.
@@ -371,12 +371,12 @@ def main():
     parser.add_argument(
         "--http",
         action="store_true",
-        help="Run the server with Streamable HTTP and SSE transport rather than STDIO (default: False)",
+        help="Serve over Streamable HTTP and SSE instead of stdio.",
     )
     parser.add_argument(
         "--sse",
         action="store_true",
-        help="(Deprecated) An alias for --http (default: False)",
+        help="Deprecated alias for --http.",
     )
     parser.add_argument(
         "--host", default=None, help="Host to bind to (default: 127.0.0.1)"
@@ -427,9 +427,7 @@ def main():
     )
 
     if not use_http and (args.host or args.port):
-        parser.error(
-            "Host and port arguments are only valid when using streamable HTTP or SSE transport (see: --http)."
-        )
+        parser.error("--host and --port need --http.")
         sys.exit(1)
 
     if use_http:
@@ -437,14 +435,10 @@ def main():
         if args.host and args.host not in ("127.0.0.1", "localhost"):
             print(
                 "\n"
-                "WARNING: The server is being bound to a non-localhost interface "
-                f"({host}).\n"
-                "This exposes the server to other machines on the network or Internet.\n"
-                "The server has NO authentication and runs with your user's privileges.\n"
-                "Any process or user that can reach this interface can fetch network\n"
-                "resources accessible to this user, and read files under any\n"
-                "--allow-file-root folders.\n"
-                "Only proceed if you understand the security implications.\n",
+                f"WARNING: binding to {host} exposes the server to other machines.\n"
+                "It has no authentication and runs as your user: anyone who can reach "
+                "it can fetch URLs as you and read files under every "
+                "--allow-file-root folder.\n",
                 file=sys.stderr,
             )
         starlette_app = create_starlette_app(mcp, host=host, debug=False)

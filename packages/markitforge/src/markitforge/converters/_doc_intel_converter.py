@@ -328,7 +328,7 @@ class DocumentIntelligenceConverter(DocumentConverter):
         # unless explicitly requested.
         if _dependency_exc_info is not None:
             raise MissingDependencyException(
-                "DocumentIntelligenceConverter requires the optional dependency [az-doc-intel] (or [all]) to be installed. E.g., `pip install 'markitforge[az-doc-intel]'`"
+                "Document Intelligence needs the [az-doc-intel] extra: pip install 'markitforge[az-doc-intel]'"
             ) from _dependency_exc_info[1].with_traceback(  # type: ignore[union-attr]
                 _dependency_exc_info[2]
             )

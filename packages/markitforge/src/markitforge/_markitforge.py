@@ -818,9 +818,7 @@ class MarkitForge:
             raise FileConversionException(attempts=failed_attempts)
 
         # Nothing can handle it!
-        raise UnsupportedFormatException(
-            "Could not convert stream to Markdown. No converter attempted a conversion, suggesting that the filetype is simply not supported."
-        )
+        raise UnsupportedFormatException("No converter accepts this file type.")
 
     def register_page_converter(self, converter: DocumentConverter) -> None:
         """DEPRECATED: Use register_converter instead."""

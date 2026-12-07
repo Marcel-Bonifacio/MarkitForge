@@ -163,9 +163,8 @@ that the developer cannot be verified. Users can open it once with right-click
 > Open (or System Settings > Privacy & Security > Open Anyway), or remove the
 quarantine flag: `xattr -dr com.apple.quarantine /Applications/MarkitForge.app`.
 
-Proper distribution needs an Apple Developer ID (paid Apple Developer Program
-membership). This is a manual step for the maintainer and is not automated
-here:
+Signing for distribution needs an Apple Developer ID (paid Apple Developer
+Program). It is a manual maintainer step, not automated here:
 
 ```sh
 # 1. Sign with the hardened runtime (entitlements needed for Python/onnxruntime
@@ -209,7 +208,7 @@ code-signing certificate (`signtool sign /fd SHA256 /tr <timestamp-url> ...`).
   installed when it was built.
 - **docling** (the optional PDF layout backend) and PyTorch are excluded to
   keep the app small; `pdf_backend = "docling"` reports a missing dependency.
-- The app is about 195 MB installed (the `.dmg` about 82 MB); onnxruntime,
+- As of 0.2.0 the app is about 195 MB installed (the `.dmg` about 82 MB); onnxruntime,
   used by magika for file-type detection, is the largest part (70 MB). The
   Docker images are about 2 GB unpacked (530 MB compressed), mostly LibreOffice.
 - The minimum macOS version is taken from the bundled binaries (macOS 14 with

@@ -18,34 +18,19 @@ from ._markitforge import MarkitForge, StreamInfo, DocumentConverterResult
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Convert various file formats to markdown.",
+        description="Convert files, folders and URLs to Markdown.",
         prog="markitforge",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         usage=dedent("""
-            SYNTAX:
+            markitforge [FILE|FOLDER|URL ...] [-o OUT] [options]
 
-                markitforge <OPTIONAL: FILENAME>
-                If FILENAME is empty, markitforge reads from stdin.
+            With no input, reads stdin.
 
-            EXAMPLE:
-
-                markitforge example.pdf
-
-                OR
-
-                cat example.pdf | markitforge
-
-                OR
-
-                markitforge < example.pdf
-
-                OR to save to a file use
-
-                markitforge example.pdf -o example.md
-
-                OR
-
-                markitforge example.pdf > example.md
+            examples:
+              markitforge report.pdf -o report.md
+              cat report.pdf | markitforge > report.md
+              markitforge ./docs -r --glob '*.pdf' -o ./out -j 4
+              markitforge https://example.com/page.html --json
             """).strip(),
     )
 
@@ -54,31 +39,31 @@ def main():
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
-        help="show the version number and exit",
+        help="Show the version and exit.",
     )
 
     parser.add_argument(
         "-o",
         "--output",
-        help="Output file name. If not provided, output is written to stdout.",
+        help="Output file (default: stdout). In batch mode, the output folder.",
     )
 
     parser.add_argument(
         "-x",
         "--extension",
-        help="Provide a hint about the file extension (e.g., when reading from stdin).",
+        help="File extension hint, e.g. .pdf (useful with stdin).",
     )
 
     parser.add_argument(
         "-m",
         "--mime-type",
-        help="Provide a hint about the file's MIME type.",
+        help="MIME type hint, e.g. application/pdf.",
     )
 
     parser.add_argument(
         "-c",
         "--charset",
-        help="Provide a hint about the file's charset (e.g., UTF-8).",
+        help="Charset hint, e.g. UTF-8.",
     )
 
     cloud_group = parser.add_mutually_exclusive_group()
@@ -86,7 +71,7 @@ def main():
         "-d",
         "--use-docintel",
         action="store_true",
-        help="Use Document Intelligence to extract text instead of offline conversion. Requires a valid Document Intelligence Endpoint.",
+        help="Convert with Azure Document Intelligence (needs -e/--endpoint).",
     )
 
     cloud_group.add_argument(
@@ -94,7 +79,7 @@ def main():
         "--use-content-understanding",
         action="store_true",
         dest="use_cu",
-        help="Use Azure Content Understanding to extract text. Requires --cu-endpoint.",
+        help="Convert with Azure Content Understanding (needs --cu-endpoint).",
     )
 
     parser.add_argument(
@@ -102,40 +87,40 @@ def main():
         "--endpoint",
         type=str,
         default=os.environ.get("MARKITFORGE_DOCINTEL_ENDPOINT") or None,
-        help="Document Intelligence Endpoint. Required if using Document Intelligence. Defaults to the MARKITFORGE_DOCINTEL_ENDPOINT environment variable.",
+        help="Document Intelligence endpoint (default: $MARKITFORGE_DOCINTEL_ENDPOINT).",
     )
 
     parser.add_argument(
         "--cu-endpoint",
         type=str,
         default=os.environ.get("MARKITFORGE_CU_ENDPOINT") or None,
-        help="Content Understanding Endpoint. Required if using --use-cu. Defaults to the MARKITFORGE_CU_ENDPOINT environment variable.",
+        help="Content Understanding endpoint (default: $MARKITFORGE_CU_ENDPOINT).",
     )
 
     parser.add_argument(
         "--cu-analyzer",
         type=str,
-        help="Content Understanding analyzer ID. If not specified, auto-selects by file type.",
+        help="Content Understanding analyzer ID (default: chosen by file type).",
     )
 
     parser.add_argument(
         "--cu-file-types",
         type=str,
-        help="Comma-separated list of file types to route to Content Understanding (e.g., pdf,jpeg,mp4). If omitted, all supported types are routed.",
+        help="File types sent to Content Understanding, comma-separated, e.g. pdf,jpeg,mp4 (default: all supported types).",
     )
 
     parser.add_argument(
         "--docintel-model-id",
         type=str,
         default=None,
-        help="Document Intelligence model ID (e.g., 'prebuilt-layout', 'prebuilt-invoice', or a custom model ID). Defaults to 'prebuilt-layout'.",
+        help="Document Intelligence model ID, e.g. prebuilt-invoice or a custom model (default: prebuilt-layout).",
     )
 
     parser.add_argument(
         "--docintel-query-fields",
         type=str,
         default=None,
-        help="Comma-separated list of field names to extract via the billable Document Intelligence queryFields add-on (OCR file types only).",
+        help="Fields to extract with the billable queryFields add-on, comma-separated (OCR file types only).",
     )
 
     parser.add_argument(
@@ -143,11 +128,9 @@ def main():
         type=str,
         default=None,
         help=(
-            "Comma-separated Document Intelligence analysis add-ons for OCR file types. "
-            "Available values: barcodes, formulas, keyValuePairs, languages, "
-            "ocrHighResolution, and styleFont. The formulas, ocrHighResolution, and "
-            "styleFont incur additional charges. No add-ons are enabled by default; "
-            "use 'none' to explicitly request none."
+            "Document Intelligence add-ons, comma-separated: barcodes, formulas, "
+            "keyValuePairs, languages, ocrHighResolution, styleFont (the last three "
+            "cost extra). Default none; 'none' also works."
         ),
     )
 
@@ -155,19 +138,19 @@ def main():
         "-p",
         "--use-plugins",
         action="store_true",
-        help="Use 3rd-party plugins to convert files. Use --list-plugins to see installed plugins.",
+        help="Load installed plugins (see --list-plugins).",
     )
 
     parser.add_argument(
         "--list-plugins",
         action="store_true",
-        help="List installed 3rd-party plugins. Plugins are loaded when using the -p or --use-plugins option.",
+        help="List installed plugins and exit.",
     )
 
     parser.add_argument(
         "--keep-data-uris",
         action="store_true",
-        help="Keep data URIs (like base64-encoded images) in the output. By default, data URIs are truncated.",
+        help="Keep base64 data URIs (embedded images) in the output instead of truncating them.",
     )
 
     forge = parser.add_argument_group("MarkitForge options")
@@ -221,7 +204,7 @@ def main():
     forge.add_argument(
         "--json",
         action="store_true",
-        help="Output JSON with markdown, metadata, pages, assets and warnings.",
+        help="Output JSON with Markdown, metadata, pages, assets and warnings.",
     )
     forge.add_argument(
         "--list-formats",
@@ -420,31 +403,29 @@ def main():
 
     if args.list_plugins:
         # List installed plugins, then exit
-        print("Installed MarkitForge 3rd-party Plugins:\n")
+        print("Installed plugins:\n")
         plugin_entry_points = list(entry_points(group="markitforge.plugin")) + list(
             entry_points(group="markitdown.plugin")
         )
         if len(plugin_entry_points) == 0:
-            print("  * No 3rd-party plugins installed.")
+            print("  * None.")
             print(
                 "\nFind plugins by searching for the hashtag #markitforge-plugin on GitHub.\n"
             )
         else:
             for entry_point in plugin_entry_points:
                 print(f"  * {entry_point.name:<16}\t(package: {entry_point.value})")
-            print(
-                "\nUse the -p (or --use-plugins) option to enable 3rd-party plugins.\n"
-            )
+            print("\nLoad them with -p / --use-plugins.\n")
         sys.exit(0)
 
     if args.use_docintel:
         if args.endpoint is None:
             _exit_with_error(
-                "Document Intelligence Endpoint is required when using Document Intelligence. "
-                "Pass -e/--endpoint or set MARKITFORGE_DOCINTEL_ENDPOINT."
+                "--use-docintel needs an endpoint: pass -e/--endpoint or set "
+                "MARKITFORGE_DOCINTEL_ENDPOINT."
             )
-        elif args.filename is None:
-            _exit_with_error("Filename is required when using Document Intelligence.")
+        elif not args.filename:
+            _exit_with_error("Document Intelligence needs a file name.")
 
         docintel_kwargs: Dict[str, Any] = {
             "docintel_endpoint": args.endpoint,
@@ -471,8 +452,8 @@ def main():
     elif args.use_cu:
         if args.cu_endpoint is None:
             _exit_with_error(
-                "Content Understanding Endpoint (--cu-endpoint) is required when using --use-cu. "
-                "Pass --cu-endpoint or set MARKITFORGE_CU_ENDPOINT."
+                "--use-cu needs an endpoint: pass --cu-endpoint or set "
+                "MARKITFORGE_CU_ENDPOINT."
             )
 
         cu_kwargs: Dict[str, Any] = {

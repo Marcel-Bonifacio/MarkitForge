@@ -344,8 +344,7 @@ def error_details(exc: BaseException) -> Tuple[int, Dict[str, Any]]:
         )
     if isinstance(exc, BlockedURLException):
         return 400, _error_body(
-            "This address points to this computer or a private network, which "
-            "MarkitForge does not download from.",
+            "MarkitForge does not download from this computer or private networks.",
             hint="Start MarkitForge with --allow-private-urls to allow it.",
             detail=str(exc),
         )
@@ -361,8 +360,8 @@ def error_details(exc: BaseException) -> Tuple[int, Dict[str, Any]]:
             if first.exc_info and first.exc_info[1] is not None:
                 detail = f"{type(first.exc_info[1]).__name__}: {first.exc_info[1]}"
         return 422, _error_body(
-            "We couldn't convert this file. It may be damaged, password-protected, "
-            "or not what its name suggests.",
+            "This file could not be converted. It may be damaged, password-protected, "
+            "or not the type its name suggests.",
             detail=detail,
         )
     if isinstance(exc, requests.exceptions.HTTPError):
@@ -379,7 +378,7 @@ def error_details(exc: BaseException) -> Tuple[int, Dict[str, Any]]:
     logger.error("Unexpected conversion failure: %s", type(exc).__name__)
     logger.debug("Conversion failure details", exc_info=exc)
     return 500, _error_body(
-        "Something went wrong while converting this file.",
+        "The conversion failed unexpectedly.",
         detail=f"{type(exc).__name__}: {exc}",
     )
 
@@ -755,9 +754,7 @@ def create_app(
         return await in_thread(partial(get_entry_sync, item_id))
 
     def gone() -> JSONResponse:
-        return _error(
-            404, "This result is no longer available. Please convert it again."
-        )
+        return _error(404, "This result is no longer available. Convert it again.")
 
     def conversion_kwargs(options: Dict[str, Any]) -> Dict[str, Any]:
         """Options + config defaults and limits (+ AI client when needed).
@@ -847,7 +844,7 @@ def create_app(
         except TooManyJobs:
             return _error(
                 429,
-                "Too many conversions are waiting. Please wait for some to finish.",
+                "Too many conversions are waiting. Try again when some have finished.",
             )
         return job_response(job)
 
@@ -889,12 +886,12 @@ def create_app(
 
         content_type = request.headers.get("content-type", "")
         if not content_type.startswith("multipart/form-data"):
-            return _error(400, "Please send the file as a multipart form upload.")
+            return _error(400, "Send the file as a multipart form upload.")
 
         async with request.form(max_files=1, max_fields=8) as form:
             upload = form.get("file")
             if not isinstance(upload, UploadFile):
-                return _error(400, "No file was received. Please choose a file.")
+                return _error(400, "No file was received. Choose a file.")
             raw_options = form.get("options")
             if raw_options is not None and not isinstance(raw_options, str):
                 return _error(400, "The options must be sent as text.")
@@ -971,14 +968,14 @@ def create_app(
         body = await read_json(request)
         url = body.get("url")
         if not isinstance(url, str) or not url.strip():
-            return _error(400, "Please enter a web address.")
+            return _error(400, "Enter a web address.")
         url = url.strip()
         if "://" not in url and re.match(r"^[\w.-]+\.[a-z]{2,}(/|$)", url, re.I):
             url = "https://" + url
         parsed = urlparse(url)
         if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
             return _error(
-                400, "Please enter a full web address starting with https:// or http://"
+                400, "Enter a full web address starting with https:// or http://."
             )
         if len(url) > _MAX_URL_LENGTH:
             return _error(400, "That web address is too long.")
@@ -1007,7 +1004,9 @@ def create_app(
     async def job_status(request: Request) -> Response:
         job = jobs.get(request.path_params["job_id"])
         if job is None:
-            return _error(404, "This conversion is no longer known. Please try again.")
+            return _error(
+                404, "This conversion is no longer known. Convert the file again."
+            )
         data = job.to_dict()
         if data["status"] in FINISHED:
             # The page has the outcome now; do not keep a second copy around.
@@ -1356,7 +1355,7 @@ def create_app(
         if request.url.path.startswith("/api/"):
             message = {
                 404: "Not found.",
-                405: "This action is not allowed here.",
+                405: "Method not allowed.",
             }.get(exc.status_code, str(exc.detail))
             return _error(exc.status_code, message)
         return Response(str(exc.detail), status_code=exc.status_code)

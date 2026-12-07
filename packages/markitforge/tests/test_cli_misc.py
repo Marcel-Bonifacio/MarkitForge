@@ -37,21 +37,23 @@ def test_version() -> None:
 
 
 def test_docintel_help_lists_features_and_charges() -> None:
+    # A wide terminal keeps argparse from hyphen-splitting words like "add-on".
     result = subprocess.run(
         [sys.executable, "-m", "markitforge", "--help"],
         capture_output=True,
         text=True,
+        env={**os.environ, "COLUMNS": "200"},
     )
 
     assert result.returncode == 0, f"CLI exited with error: {result.stderr}"
     help_text = " ".join(result.stdout.split())
     assert (
-        "barcodes, formulas, keyValuePairs, languages, ocrHighResolution, and styleFont"
+        "barcodes, formulas, keyValuePairs, languages, ocrHighResolution, styleFont"
         in help_text
     )
-    assert "incur additional charges" in help_text
-    assert "No add-ons are enabled by default" in help_text
-    assert "billable Document Intelligence queryFields add-on" in help_text
+    assert "the last three cost extra" in help_text
+    assert "Default none" in help_text
+    assert "billable queryFields add-on" in help_text
 
 
 def test_invalid_flag() -> None:
@@ -65,7 +67,9 @@ def test_invalid_flag() -> None:
     assert "unrecognized arguments" in result.stderr, (
         "Expected 'unrecognized arguments' to appear in STDERR"
     )
-    assert "SYNTAX" in result.stderr, "Expected 'SYNTAX' to appear in STDERR"
+    assert "usage: markitforge" in result.stderr, (
+        "Expected the usage line to appear in STDERR"
+    )
 
 
 def test_windows_pipe_input_is_buffered_before_conversion(monkeypatch, capsys) -> None:

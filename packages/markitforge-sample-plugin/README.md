@@ -2,12 +2,7 @@
 
 > Part of [MarkitForge](https://github.com/Marcel-Bonifacio/MarkitForge), a fork of [MarkItDown](https://github.com/microsoft/markitdown) (MIT, Copyright (c) Microsoft Corporation). This package is derived from the MarkItDown sample plugin; see `LICENSE`.
 
-[![PyPI](https://img.shields.io/pypi/v/markitforge-sample-plugin.svg)](https://pypi.org/project/markitforge-sample-plugin/)
-![PyPI - Downloads](https://img.shields.io/pypi/dd/markitforge-sample-plugin)
-[![Built by AutoGen Team](https://img.shields.io/badge/Built%20by-AutoGen%20Team-blue)](https://github.com/microsoft/autogen)
-
-
-This project shows how to create a sample plugin for MarkitForge. The most important parts are as follows:
+This package shows how to write a MarkitForge plugin. Three parts matter:
 
 First, implement your custom DocumentConverter:
 
@@ -59,7 +54,7 @@ def register_converters(markitforge: MarkitForge, **kwargs):
     Called during construction of MarkitForge instances to register converters provided by plugins.
     """
 
-    # Simply create and attach an RtfConverter instance
+    # Register the converter
     markitforge.register_converter(RtfConverter())
 ```
 
@@ -71,37 +66,37 @@ Finally, create an entrypoint in the `pyproject.toml` file:
 sample_plugin = "markitforge_sample_plugin"
 ```
 
-Here, the value of `sample_plugin` can be any key, but should ideally be the name of the plugin. The value is the fully qualified name of the package implementing the plugin.
+The key (`sample_plugin`) is the plugin's name as shown by `--list-plugins`; the value is the package that implements it.
 
 
 ## Installation
 
-To use the plugin with MarkitForge, it must be installed. To install the plugin from the current directory use:
+Install it from this folder:
 
 ```bash
 pip install -e .
 ```
 
-Once the plugin package is installed, verify that it is available to MarkitForge by running:
+Check that MarkitForge sees it:
 
 ```bash
 markitforge --list-plugins
 ```
 
-To use the plugin for a conversion use the `--use-plugins` flag. For example, to convert an RTF file:
+Plugins are off by default; turn them on with `--use-plugins`:
 
 ```bash
 markitforge --use-plugins path-to-file.rtf
 ```
 
-In Python, plugins can be enabled as follows:
+In Python:
 
 ```python
 from markitforge import MarkitForge
 
 md = MarkitForge(enable_plugins=True)
 result = md.convert("path-to-file.rtf")
-print(result.text_content)
+print(result.markdown)
 ```
 
 ## Trademarks

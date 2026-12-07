@@ -32,7 +32,7 @@ FORMATS: List[FormatInfo] = [
         [".pdf"],
         "pdf",
         ["pdfminer", "pdfplumber"],
-        notes="Tables, headings, page markers. --pdf-backend docling for hard layouts.",
+        notes="Tables, headings, page markers. `--pdf-backend docling` for complex layouts.",
     ),
     FormatInfo(
         "Word",
@@ -74,7 +74,7 @@ FORMATS: List[FormatInfo] = [
         "docx",
         ["mammoth"],
         ["soffice"],
-        "Converted through LibreOffice (must be installed), sandboxed.",
+        "Converted by LibreOffice (install it separately), sandboxed.",
     ),
     FormatInfo(
         "Apple iWork",

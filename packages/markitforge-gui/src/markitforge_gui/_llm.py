@@ -61,9 +61,7 @@ def _check_url(value: Any) -> str:
     url = value.strip()
     parsed = urlparse(url)
     if len(url) > 2048 or parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise LLMSettingsError(
-            "The address must start with http:// or https://"
-        )
+        raise LLMSettingsError("The address must start with http:// or https://")
     if parsed.username or parsed.password:
         raise LLMSettingsError(
             "Please don't put a user name or password in the address; "
@@ -247,9 +245,9 @@ class LLMSettings:
             )
         except Exception as exc:  # noqa: BLE001 - reported to the page
             raise LLMSettingsError(
-                self.scrub(
-                    f"Could not reach the service: {type(exc).__name__}: {exc}"
-                )[:500]
+                self.scrub(f"Could not reach the service: {type(exc).__name__}: {exc}")[
+                    :500
+                ]
             ) from None
         return {
             "ok": True,
