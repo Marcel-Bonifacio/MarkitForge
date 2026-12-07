@@ -14,6 +14,7 @@ from concurrent.futures import (
     ThreadPoolExecutor,
     as_completed,
 )
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, cast
@@ -57,7 +58,17 @@ def collect_items(
 ) -> List[BatchItem]:
     """Expand inputs into a list of (source, target) pairs."""
     out_root = Path(output_dir) if output_dir else None
+    out_resolved = out_root.resolve() if out_root else None
     planned: List[tuple] = []  # (source, dest_dir, stem, full_name)
+
+    def inside_output(f: Path) -> bool:
+        if out_resolved is None:
+            return False
+        try:
+            f.resolve().relative_to(out_resolved)
+        except ValueError:
+            return False
+        return True
 
     for raw in inputs:
         if _is_url(raw):
@@ -72,6 +83,8 @@ def collect_items(
                     continue
                 if f.suffix.lower() in (".md", ".markdown") and out_root is None:
                     continue  # don't convert our own output on a re-run
+                if inside_output(f):
+                    continue  # the output folder sits inside the input tree
                 dest_dir = (out_root / rel.parent) if out_root else f.parent
                 planned.append((str(f), dest_dir, f.stem, f.name))
         elif path.is_file():
@@ -116,19 +129,20 @@ def render_output(
     pages = opts.get("pages")
     markdown = result.markdown
     if pages and result.pages:
-        markdown = result.select_pages(pages)
+        markdown = result.select_pages(pages, markers=bool(opts.get("page_markers")))
+        from ._base_converter import DocumentConverterResult, parse_page_range
+
+        keep = set(parse_page_range(pages, max(sec.index for sec in result.pages)))
+        result = DocumentConverterResult(
+            markdown,
+            title=result.title,
+            metadata=result.metadata,
+            pages=[sec for sec in result.pages if sec.index in keep],
+            assets=list(result.assets),
+            warnings=list(result.warnings),
+        )
     chunks = opts.get("chunks")
     if chunks:
-        if pages and result.pages:
-            from ._base_converter import DocumentConverterResult, parse_page_range
-
-            keep = set(parse_page_range(pages, max(sec.index for sec in result.pages)))
-            result = DocumentConverterResult(
-                markdown,
-                title=result.title,
-                metadata=result.metadata,
-                pages=[sec for sec in result.pages if sec.index in keep],
-            )
         lines = []
         for c in result.chunks(**chunks):
             row = c.to_dict()
@@ -267,47 +281,81 @@ def run_batch(
         and "llm_client" not in options
         and len(items) > 1
     )
-    executor: Executor
-    if use_processes:
-        executor = ProcessPoolExecutor(
-            max_workers=workers,
-            initializer=cast(Any, _process_worker_init),
-            initargs=cast(Any, (instance_kwargs,)),
-        )
-    else:
-        if converter is None:
-            from ._markitforge import MarkitForge
+    if not use_processes and converter is None:
+        from ._markitforge import MarkitForge
 
-            converter = MarkitForge(**(instance_kwargs or {}))
-        executor = ThreadPoolExecutor(max_workers=max(1, workers))
+        converter = MarkitForge(**(instance_kwargs or {}))
 
-    failed = 0
-    started = time.monotonic()
-    with executor:
+    def make_executor() -> Executor:
         if use_processes:
-            futures = [
-                executor.submit(_process_worker, i, options, render) for i in items
-            ]
-        else:
-            futures = [
-                executor.submit(_convert_one, converter, i, options, render)
-                for i in items
-            ]
-        for done, fut in enumerate(as_completed(futures), 1):
-            o = fut.result()
-            tag = f"[{done}/{len(items)}]"
-            if o.ok:
-                extra = f", {o.warnings} warning(s)" if o.warnings else ""
-                extra += f", {o.message}" if o.message else ""
-                print(
-                    f"{tag} ok    {o.item.source} -> {o.item.target} ({o.seconds:.1f}s{extra})",
-                    file=sys.stderr,
-                )
-            else:
-                failed += 1
-                print(f"{tag} FAIL  {o.item.source}: {o.message}", file=sys.stderr)
+            return ProcessPoolExecutor(
+                max_workers=workers,
+                initializer=cast(Any, _process_worker_init),
+                initargs=cast(Any, (instance_kwargs,)),
+            )
+        return ThreadPoolExecutor(max_workers=max(1, workers))
+
+    def submit(executor: Executor, item: BatchItem) -> Any:
+        if use_processes:
+            return executor.submit(_process_worker, item, options, render)
+        return executor.submit(_convert_one, converter, item, options, render)
 
     total = len(items)
+    failed = 0
+    done = 0
+    started = time.monotonic()
+
+    def report(o: BatchOutcome) -> None:
+        nonlocal failed, done
+        done += 1
+        tag = f"[{done}/{total}]"
+        if o.ok:
+            extra = f", {o.warnings} warning(s)" if o.warnings else ""
+            extra += f", {o.message}" if o.message else ""
+            print(
+                f"{tag} ok    {o.item.source} -> {o.item.target} ({o.seconds:.1f}s{extra})",
+                file=sys.stderr,
+            )
+        else:
+            failed += 1
+            print(f"{tag} FAIL  {o.item.source}: {o.message}", file=sys.stderr)
+
+    pending = list(items)
+    try:
+        while pending:
+            executor = make_executor()
+            futures = {submit(executor, i): i for i in pending}
+            before = len(pending)
+            try:
+                for fut in as_completed(futures):
+                    report(fut.result())
+                    pending.remove(futures[fut])
+            except BrokenProcessPool:
+                # A worker died (a crash in a native library, out of memory).
+                # The finished items are kept; the rest get a fresh pool.
+                _stop(executor)
+                if len(pending) == before:
+                    # No progress at all: the remaining items crash the worker.
+                    for i in pending:
+                        report(BatchOutcome(i, False, "worker process crashed"))
+                    pending = []
+                else:
+                    print(
+                        "A worker process crashed; retrying the remaining "
+                        f"{len(pending)} file(s).",
+                        file=sys.stderr,
+                    )
+                continue
+            executor.shutdown(wait=True)
+    except KeyboardInterrupt:
+        _stop(executor)
+        print(
+            f"\nInterrupted: {done} of {total} file(s) done, "
+            f"{len(pending)} not converted.",
+            file=sys.stderr,
+        )
+        return 130
+
     print(
         f"Converted {total - failed} of {total} file(s) in "
         f"{time.monotonic() - started:.1f}s"
@@ -315,3 +363,17 @@ def run_batch(
         file=sys.stderr,
     )
     return 1 if failed else 0
+
+
+def _stop(executor: Executor) -> None:
+    """Drop queued work and kill worker processes without waiting."""
+    if isinstance(executor, ProcessPoolExecutor):
+        for proc in list(getattr(executor, "_processes", {}).values()):
+            try:
+                proc.terminate()
+            except Exception:  # noqa: BLE001 - best effort
+                pass
+    try:
+        executor.shutdown(wait=False, cancel_futures=True)
+    except TypeError:  # pragma: no cover - cancel_futures needs Python 3.9
+        executor.shutdown(wait=False)
