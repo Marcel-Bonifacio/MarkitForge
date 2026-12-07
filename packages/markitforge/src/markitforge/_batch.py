@@ -76,14 +76,17 @@ def collect_items(
             continue
         path = Path(raw)
         if path.is_dir():
+            # Output next to the sources (no -o, or -o naming this folder):
+            # the .md files are our own output from an earlier run.
+            in_place = out_resolved is None or out_resolved == path.resolve()
             files = path.rglob(pattern) if recursive else path.glob(pattern)
             for f in sorted(files):
                 rel = f.relative_to(path)
                 if not f.is_file() or any(p.startswith(".") for p in rel.parts):
                     continue
-                if f.suffix.lower() in (".md", ".markdown") and out_root is None:
-                    continue  # don't convert our own output on a re-run
-                if inside_output(f):
+                if in_place and f.suffix.lower() in (".md", ".markdown"):
+                    continue
+                if not in_place and inside_output(f):
                     continue  # the output folder sits inside the input tree
                 dest_dir = (out_root / rel.parent) if out_root else f.parent
                 planned.append((str(f), dest_dir, f.stem, f.name))
@@ -353,8 +356,10 @@ def run_batch(
                     )
                 continue
             executor.shutdown(wait=True)
-    except KeyboardInterrupt:
+    except BaseException as exc:
         _stop(executor)
+        if not isinstance(exc, KeyboardInterrupt):
+            raise
         print(
             f"\nInterrupted: {done} of {total} file(s) done, "
             f"{len(pending)} not converted.",

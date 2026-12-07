@@ -165,3 +165,24 @@ def test_empty_multipart_is_not_an_attachment():
     result = EmlConverter().convert(io.BytesIO(raw), StreamInfo(extension=".eml"))
     assert "multipart/mixed" not in result.markdown
     assert "part1" not in result.markdown
+
+
+def test_batch_into_the_input_folder_still_converts(tmp_path):
+    """-o naming the input folder is in-place mode: sources convert, .md is skipped."""
+    src = tmp_path / "docs"
+    src.mkdir()
+    (src / "a.txt").write_text("a")
+    (src / "old.md").write_text("earlier output")
+    items = collect_items([str(src)], output_dir=str(src))
+    assert [Path(i.source).name for i in items] == ["a.txt"]
+    assert items[0].target == src / "a.md"
+
+
+def test_mismatched_boundary_is_reported():
+    raw = (
+        b"From: a@example.com\r\nSubject: odd\r\n"
+        b'Content-Type: multipart/mixed; boundary="b"\r\n\r\n'
+        b"--c\r\nContent-Type: text/plain\r\n\r\nlost text\r\n--c--\r\n"
+    )
+    result = EmlConverter().convert(io.BytesIO(raw), StreamInfo(extension=".eml"))
+    assert any("boundary" in w for w in result.warnings)

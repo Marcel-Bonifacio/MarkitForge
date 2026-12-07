@@ -276,7 +276,15 @@ class EmlConverter(DocumentConverter):
                         yield from walk(child, depth + 1, inner)
                 return
             if content_type.startswith("multipart/"):
-                return  # a multipart with no parts: nothing to show
+                # No parts were parsed: an empty multipart, or a body whose
+                # boundary does not match the header.
+                payload = part.get_payload()
+                if isinstance(payload, str) and payload.strip():
+                    warnings.append(
+                        f"A {content_type} part could not be split into parts "
+                        "(boundary mismatch); its body was skipped."
+                    )
+                return
             yield _Leaf(part, alternative=alternative, attached_message=False)
 
         leaves.extend(walk(message, 0, None))

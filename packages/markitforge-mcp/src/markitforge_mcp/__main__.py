@@ -203,7 +203,12 @@ def _convert_sync(uri: str, **options: Any):
     )
     if needs_llm and config.llm.get("model"):
         # Only when a feature needs it: a client makes converters send images out.
-        client = config.llm_client()
+        try:
+            client = config.llm_client()
+        except Exception as exc:  # noqa: BLE001 - openai.OpenAIError and friends
+            raise ToolError(
+                f"The [llm] settings in the config file are unusable: {exc}"
+            ) from exc
         if client is not None:
             kwargs["llm_client"] = client
             kwargs["llm_model"] = config.llm["model"]
@@ -248,6 +253,8 @@ def _apply_pages(result: Any, pages: Optional[str], markers: bool = False) -> st
         return result.markdown
     if len(pages) > 1000:
         raise ToolError("pages: range is too long.")
+    # The config file's default applies to the selection as it did to the whole.
+    markers = markers or bool(_config().defaults.get("page_markers"))
     try:
         return result.select_pages(pages, markers=markers)
     except ValueError as exc:
