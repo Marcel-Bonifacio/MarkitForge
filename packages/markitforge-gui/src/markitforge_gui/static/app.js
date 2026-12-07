@@ -260,9 +260,9 @@
     const loopback = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1)$/i.test(host) || /\.localhost$/i.test(host);
     note.classList.toggle("warn", provider === "openai" || !loopback);
     if (provider === "local" && loopback) {
-      note.textContent = "Local (Ollama): pages and pictures stay on this computer. AI options only run when you tick one below.";
+      note.textContent = "Pages and pictures stay on this computer.";
     } else {
-      note.textContent = `When an AI option is on, page images and pictures from your files are sent to ${host || "the AI service"}. Choose Local (Ollama) to keep files on this computer.`;
+      note.textContent = `Pages and pictures from your files are sent to ${host || "the online service"}. Choose Ollama to keep them on this computer.`;
     }
   }
 
@@ -299,7 +299,7 @@
     let r;
     try { r = await api("PUT", "/api/llm", body); } catch (_) { llmStatus(OFFLINE_ERROR.error, true); return false; }
     $("llm-key").value = "";
-    if (!r.ok) { llmStatus(r.data.error || "Could not save the AI settings.", true); return false; }
+    if (!r.ok) { llmStatus(r.data.error || "Could not save the settings.", true); return false; }
     renderLlm(r.data);
     return true;
   }
@@ -500,7 +500,7 @@
     }
     const options = getOptions();
     if (usesAi(options) && state.llm && !state.llm.is_local) {
-      announce("AI options are on: pictures will be sent to the AI service.");
+      announce("Pictures from this file will be sent to the online service.");
     }
     let first = null;
     for (const { file, relPath } of entries) {
@@ -926,8 +926,8 @@
       dl.setAttribute("download", data.md_filename || "document.md");
     }
     $("download-label").textContent = view.pages
-      ? "Download selection (.md)"
-      : withImages ? "Download .zip (with images)" : "Download .md";
+      ? "Download selection"
+      : withImages ? "Download .zip" : "Download";
   }
 
   function metaValueNode(value) {

@@ -57,12 +57,12 @@ def is_loopback_url(url: str) -> bool:
 
 def _check_url(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise LLMSettingsError("Please enter the address of the AI service.")
+        raise LLMSettingsError("Enter the address of the service.")
     url = value.strip()
     parsed = urlparse(url)
     if len(url) > 2048 or parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise LLMSettingsError(
-            "The AI service address must start with http:// or https://"
+            "The address must start with http:// or https://"
         )
     if parsed.username or parsed.password:
         raise LLMSettingsError(
@@ -158,7 +158,7 @@ class LLMSettings:
     def update(self, body: Dict[str, Any]) -> None:
         provider = body.get("provider", self.provider)
         if provider not in PROVIDERS:
-            raise LLMSettingsError("Unknown AI provider.")
+            raise LLMSettingsError("Unknown provider.")
         base_url = _check_url(body.get("base_url", self.base_url))
         model = _check_model(body.get("model", self.model))
         new_key = body.get("api_key")
@@ -192,7 +192,7 @@ class LLMSettings:
             key = self._effective_key()
         if provider == "openai" and not key:
             raise LLMSettingsError(
-                "Please enter the API key for this AI service in AI options."
+                "Enter the API key under Image and text recognition."
             )
         factory = self._client_factory
         if factory is None:
@@ -200,7 +200,7 @@ class LLMSettings:
                 from openai import OpenAI
             except ImportError:
                 raise LLMSettingsError(
-                    "The AI options need the 'openai' package. Install it with: "
+                    "These options need the 'openai' package. Install it with: "
                     "pip install openai"
                 ) from None
             factory = OpenAI
@@ -248,7 +248,7 @@ class LLMSettings:
         except Exception as exc:  # noqa: BLE001 - reported to the page
             raise LLMSettingsError(
                 self.scrub(
-                    f"Could not reach the AI service: {type(exc).__name__}: {exc}"
+                    f"Could not reach the service: {type(exc).__name__}: {exc}"
                 )[:500]
             ) from None
         return {
