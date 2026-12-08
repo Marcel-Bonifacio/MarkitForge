@@ -27,7 +27,8 @@ skip the offending member and add a warning instead).
 |---|---|
 | Zip bombs in ZIP, DOCX, XLSX, PPTX, EPUB | `max_archive_member_bytes` (200 MB), `max_archive_bytes` (500 MB per document, shared across nesting), `max_compression_ratio` (200x for members over 1 MB), `max_archive_entries` (2000), `max_archive_depth` (3) |
 | Embedded-image blow-up (MHTML, DOCX with `keep_data_uris`) | `max_inline_bytes` (50 MB) |
-| Huge PDFs | `max_pdf_pages` (5000), `max_render_pixels` (4 MP per rendered region) |
+| Huge PDFs | `max_pdf_pages` (5000), `max_pdf_chars_per_page` (100,000), `max_pdf_chars` (2,000,000 per document), `max_render_pixels` (4 MP per rendered region) |
+| Oversized pictures sent to OCR (`markitforge-ocr`) | `max_image_pixels` (40 MP per picture or rendered page), `max_image_bytes` (20 MB); the picture is skipped with a warning |
 | LLM cost amplification | `max_llm_calls` (50 per document, identical images reuse one caption) |
 | Prompt-injected LLM output | captions are stripped to plain alt text; formula LaTeX is validated and rejected if it could break out of `$$…$$` |
 | Fake page markers in document text | marker-like lines in page text are escaped |

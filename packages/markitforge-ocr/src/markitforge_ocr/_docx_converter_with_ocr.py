@@ -11,6 +11,7 @@ from typing import Any, BinaryIO, Optional
 from markitforge import DocumentConverterResult, StreamInfo
 from markitforge.converters import DocxConverter
 
+from ._limits import OCRLimits
 from ._ocr_service import LLMVisionOCRService, _FragmentCache
 
 
@@ -34,7 +35,7 @@ class DocxConverterWithOCR(DocxConverter):
         **kwargs: Any,
     ) -> DocumentConverterResult:
         # Keep repeated-image recognition local to this document, not the instance.
-        kwargs["_docx_ocr_cache"] = _FragmentCache()
+        kwargs["_docx_ocr_cache"] = _FragmentCache(OCRLimits.from_kwargs(kwargs))
         return super().convert(file_stream, stream_info, **kwargs)
 
     def _image_to_html(
@@ -51,5 +52,5 @@ class DocxConverterWithOCR(DocxConverter):
         # a repeated image reuses the first result, a failed one included.
         cache: Optional[_FragmentCache] = kwargs.get("_docx_ocr_cache")
         if cache is None:
-            cache = _FragmentCache()
+            cache = _FragmentCache(OCRLimits.from_kwargs(kwargs))
         return cache.fragment(ocr_service, image_stream, stream_info, "DOCX")

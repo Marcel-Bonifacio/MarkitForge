@@ -18,6 +18,9 @@ from dataclasses import dataclass
 from warnings import warn
 
 from markitforge import StreamInfo
+from markitforge._exceptions import ResourceLimitException
+
+from ._limits import OCRLimits
 
 
 @dataclass
@@ -142,10 +145,14 @@ class OCRCache:
     An image that occurs several times in a document is sent to the service
     once; later occurrences get the first result, including a failed one, so
     a failing image is not retried. Use a new cache for every conversion.
+
+    An image over ``limits.max_image_bytes`` is not sent: it gets a result
+    with ``error`` set and a warning, once.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, limits: Optional[OCRLimits] = None) -> None:
         self._results: dict[bytes, OCRResult] = {}
+        self.limits = limits if limits is not None else OCRLimits()
 
     def extract_text(
         self,
@@ -158,11 +165,19 @@ class OCRCache:
         Without ``stream_info`` the service gets the stream alone.
         """
         image_stream.seek(0)
-        key = hashlib.sha256(image_stream.read()).digest()
+        data = image_stream.read()
         image_stream.seek(0)
+        key = hashlib.sha256(data).digest()
         cached = self._results.get(key)
         if cached is not None:
             return cached
+        try:
+            self.limits.check_bytes(len(data))
+        except ResourceLimitException as exc:
+            warn(f"Image skipped: {exc}", RuntimeWarning, stacklevel=3)
+            result = OCRResult(text="", error=str(exc))
+            self._results[key] = result
+            return result
         if stream_info is None:
             result = ocr_service.extract_text(image_stream)
         else:
@@ -176,12 +191,14 @@ class _FragmentCache:
 
     The ``_image_to_html`` hooks of the Office converters share this: the
     service is asked once per distinct image (SHA-256 of its bytes), and a
-    repeat gets the first answer. A failure is warned about once and
-    remembered as "keep the native image" (``None``).
+    repeat gets the first answer. A failure, or an image over
+    ``limits.max_image_bytes``, is warned about once and remembered as
+    "keep the native image" (``None``).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, limits: Optional[OCRLimits] = None) -> None:
         self._fragments: dict[bytes, Optional[str]] = {}
+        self.limits = limits if limits is not None else OCRLimits()
 
     def __len__(self) -> int:
         return len(self._fragments)
@@ -194,11 +211,21 @@ class _FragmentCache:
         label: str,
     ) -> Optional[str]:
         image_stream.seek(0)
-        key = hashlib.sha256(image_stream.read()).digest()
+        data = image_stream.read()
         image_stream.seek(0)
+        key = hashlib.sha256(data).digest()
         if key in self._fragments:
             return self._fragments[key]
         self._fragments[key] = None
+        try:
+            self.limits.check_bytes(len(data))
+        except ResourceLimitException as exc:
+            warn(
+                f"{label} image skipped: {exc} Keeping the native image.",
+                RuntimeWarning,
+                stacklevel=4,
+            )
+            return None
         result = _extract_text_with_metadata(ocr_service, image_stream, stream_info)
         if result.error:
             warn(

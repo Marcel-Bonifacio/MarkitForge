@@ -464,7 +464,7 @@ Limits, sandboxing and how to report a problem are in [SECURITY.md](SECURITY.md)
 
 ## License and attribution
 
-MarkitForge is a fork of [MarkItDown](https://github.com/microsoft/markitdown) by Microsoft Corporation, taken at upstream commit `ed17895`. It uses two licenses:
+MarkitForge is a fork of [MarkItDown](https://github.com/microsoft/markitdown) by Microsoft Corporation, taken at upstream commit `ed17895` and carrying the fixes up to MarkItDown v0.1.10. It uses two licenses:
 
 | Code | License | File |
 |---|---|---|

@@ -69,6 +69,10 @@ LIMIT_KEYS = {
     "max_render_pixels",
     "max_export_bytes",
     "max_pdf_pages",
+    "max_pdf_chars",
+    "max_pdf_chars_per_page",
+    "max_image_pixels",
+    "max_image_bytes",
     "libreoffice_timeout",
 }
 # Limits that belong to the MarkitForge(...) constructor (fetching).

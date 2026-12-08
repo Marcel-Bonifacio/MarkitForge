@@ -12,13 +12,21 @@ Extracts images from PDFs and performs OCR while maintaining document context.
 import io
 import sys
 from typing import Any, BinaryIO, Optional
+from warnings import warn
 
 from markitforge import DocumentConverter, DocumentConverterResult, StreamInfo
 from markitforge._exceptions import (
     MissingDependencyException,
     MISSING_DEPENDENCY_MESSAGE,
+    ResourceLimitException,
 )
+from ._limits import OCRLimits
 from ._ocr_service import LLMVisionOCRService, OCRCache
+
+# Pages and page regions are rendered at these resolutions (pdfplumber and
+# PDFium take points, 72 per inch).
+REGION_DPI = 150
+PAGE_DPI = 300
 
 # Import dependencies
 _dependency_exc_info = None
@@ -31,14 +39,25 @@ except ImportError:
     _dependency_exc_info = sys.exc_info()
 
 
-def _extract_images_from_page(page: Any) -> list[dict]:
+def _skip(what: str, exc: ResourceLimitException) -> None:
+    warn(f"{what} skipped: {exc}", RuntimeWarning, stacklevel=3)
+
+
+def _extract_images_from_page(
+    page: Any, limits: Optional[OCRLimits] = None
+) -> list[dict]:
     """
     Extract images from a PDF page by rendering page regions.
+
+    A picture over ``limits`` (pixels before decoding, bytes before
+    sending) is skipped with a warning.
 
     Returns:
         List of dicts with 'stream', 'bbox', 'name', 'y_pos' keys
     """
     images_info = []
+    if limits is None:
+        limits = OCRLimits()
 
     try:
         # Try multiple methods to detect images
@@ -72,9 +91,12 @@ def _extract_images_from_page(page: Any) -> list[dict]:
                 if "stream" in img_dict and hasattr(img_dict["stream"], "get_data"):
                     try:
                         img_bytes = img_dict["stream"].get_data()
+                        limits.check_bytes(len(img_bytes))
 
-                        # Try to open as PIL Image to validate/decode
+                        # Open as PIL Image to validate; the header gives
+                        # the size before any pixel is decoded.
                         pil_img: Image.Image = Image.open(io.BytesIO(img_bytes))
+                        limits.check_pixels(*pil_img.size)
 
                         # Convert to RGB if needed (handle CMYK, etc.)
                         if pil_img.mode not in ("RGB", "L"):
@@ -86,6 +108,9 @@ def _extract_images_from_page(page: Any) -> list[dict]:
                         img_stream.seek(0)
 
                         y_pos = img_dict.get("top", 0)
+                    except ResourceLimitException as exc:
+                        _skip(f"Page {page.page_number} image {i}", exc)
+                        continue
                     except Exception:
                         pass
 
@@ -104,10 +129,15 @@ def _extract_images_from_page(page: Any) -> list[dict]:
                     # Use pdfplumber's within_bbox to crop, then render
                     # This preserves coordinate system correctly
                     bbox = (x0, y0, x1, y1)
+                    try:
+                        limits.check_pixels(x1 - x0, y1 - y0, REGION_DPI / 72)
+                    except ResourceLimitException as exc:
+                        _skip(f"Page {page.page_number} image {i}", exc)
+                        continue
                     cropped_page = page.within_bbox(bbox)
 
                     # Render at 150 DPI (balance between quality and size)
-                    page_img = cropped_page.to_image(resolution=150)
+                    page_img = cropped_page.to_image(resolution=REGION_DPI)
 
                     # Save to stream
                     img_stream = io.BytesIO()
@@ -183,7 +213,8 @@ class PdfConverterWithOCR(DocumentConverter):
 
         # An image repeated in the document (a logo on every page, say) is
         # recognized once per conversion.
-        ocr_cache = OCRCache()
+        limits = OCRLimits.from_kwargs(kwargs)
+        ocr_cache = OCRCache(limits)
 
         # Read PDF into BytesIO
         file_stream.seek(0)
@@ -198,7 +229,9 @@ class PdfConverterWithOCR(DocumentConverter):
 
                     # If OCR is enabled, interleave text and images by position
                     if ocr_service:
-                        images_on_page = self._extract_page_images(pdf_bytes, page_num)
+                        images_on_page = self._extract_page_images(
+                            pdf_bytes, page_num, limits
+                        )
 
                         if images_on_page:
                             # Extract text lines with Y positions
@@ -314,17 +347,23 @@ class PdfConverterWithOCR(DocumentConverter):
         # treat as scanned PDF and OCR full pages
         if ocr_service and (not markdown or not markdown.strip()):
             pdf_bytes.seek(0)
-            markdown = self._ocr_full_pages(pdf_bytes, ocr_service, ocr_cache)
+            markdown = self._ocr_full_pages(pdf_bytes, ocr_service, ocr_cache, limits)
 
         return DocumentConverterResult(markdown=markdown)
 
-    def _extract_page_images(self, pdf_bytes: io.BytesIO, page_num: int) -> list[dict]:
+    def _extract_page_images(
+        self,
+        pdf_bytes: io.BytesIO,
+        page_num: int,
+        limits: Optional[OCRLimits] = None,
+    ) -> list[dict]:
         """
         Extract images from a PDF page using pdfplumber.
 
         Args:
             pdf_bytes: PDF file as BytesIO
             page_num: Page number (1-indexed)
+            limits: Size caps; pictures over them are skipped
 
         Returns:
             List of image info dicts with 'stream', 'bbox', 'name', 'y_pos'
@@ -336,7 +375,7 @@ class PdfConverterWithOCR(DocumentConverter):
             with pdfplumber.open(pdf_bytes) as pdf:
                 if page_num <= len(pdf.pages):
                     page = pdf.pages[page_num - 1]  # 0-indexed
-                    images = _extract_images_from_page(page)
+                    images = _extract_images_from_page(page, limits)
         except Exception:
             pass
 
@@ -350,6 +389,7 @@ class PdfConverterWithOCR(DocumentConverter):
         pdf_bytes: io.BytesIO,
         ocr_service: LLMVisionOCRService,
         ocr_cache: Optional[OCRCache] = None,
+        limits: Optional[OCRLimits] = None,
     ) -> str:
         """
         Fallback for scanned PDFs: Convert entire pages to images and OCR them.
@@ -360,13 +400,18 @@ class PdfConverterWithOCR(DocumentConverter):
             ocr_service: OCR service to use
             ocr_cache: Results already obtained in this conversion; pages that
                 render to identical images are recognized once
+            limits: Size caps; a page whose render would be over
+                ``max_image_pixels`` is reported in the output, not rendered
 
         Returns:
             Markdown text extracted from OCR of full pages
         """
         markdown_parts = []
+        if limits is None:
+            limits = OCRLimits()
         if ocr_cache is None:
-            ocr_cache = OCRCache()
+            ocr_cache = OCRCache(limits)
+        scale = PAGE_DPI / 72
 
         try:
             pdf_bytes.seek(0)
@@ -376,7 +421,8 @@ class PdfConverterWithOCR(DocumentConverter):
                         markdown_parts.append(f"\n## Page {page_num}\n")
 
                         # Render page to image
-                        page_img = page.to_image(resolution=300)
+                        limits.check_pixels(page.width, page.height, scale)
+                        page_img = page.to_image(resolution=PAGE_DPI)
                         img_stream = io.BytesIO()
                         page_img.original.save(img_stream, format="PNG")
                         img_stream.seek(0)
@@ -413,7 +459,8 @@ class PdfConverterWithOCR(DocumentConverter):
                             markdown_parts.append(f"\n## Page {page_num}\n")
                             page = doc[page_num - 1]
                             try:
-                                bitmap = page.render(scale=300 / 72)  # 300 DPI
+                                limits.check_pixels(*page.get_size(), scale)
+                                bitmap = page.render(scale=scale)
                                 image = bitmap.to_pil()
                             finally:
                                 page.close()

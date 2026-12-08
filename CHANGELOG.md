@@ -6,8 +6,13 @@ the format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [0.2.0] - Unreleased
 
 First MarkitForge release, forked from MarkItDown at upstream commit `ed17895`.
+Includes the limits MarkItDown added up to v0.1.10 (`06dd724`), ported by hand.
 
 ### Added
+- **Limits from MarkItDown v0.1.10**: `max_pdf_chars_per_page` (100,000) and `max_pdf_chars`
+  (2,000,000) refuse PDFs that pack more text than they show; `max_image_pixels` (40 MP) and
+  `max_image_bytes` (20 MB) skip pictures too large to send to OCR. All four work as
+  `convert()` arguments and under `[limits]` in the config file.
 - **Desktop app** (`markitforge-gui`): drag-and-drop conversion with a rendered preview, raw
   Markdown, details, page selection, folder conversion, editing before download, progress and
   cancel, history across restarts, original-file view, AI options (local Ollama or any

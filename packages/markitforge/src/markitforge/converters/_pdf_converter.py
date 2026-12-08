@@ -139,6 +139,12 @@ PDF_READING_ORDERS = ("xycut", "simple")
 
 # Documents with more pages are refused (max_pdf_pages; 0 = unlimited).
 DEFAULT_MAX_PDF_PAGES = 5000
+# A page or a document with more characters of text is refused
+# (max_pdf_chars_per_page, max_pdf_chars; 0 = unlimited). A small file can
+# hold far more text than it shows; this bounds the output and the memory
+# behind it.
+DEFAULT_MAX_PDF_CHARS_PER_PAGE = 100_000
+DEFAULT_MAX_PDF_CHARS = 2_000_000
 
 # Pattern for MasterFormat-style partial numbering (e.g., ".1", ".2", ".10")
 PARTIAL_NUMBERING_PATTERN = re.compile(r"^\.\d+$")
@@ -673,6 +679,8 @@ class _Options:
     max_export_bytes: int = DEFAULT_MAX_EXPORT_BYTES
     max_llm_calls: int = DEFAULT_MAX_LLM_CALLS
     max_pdf_pages: int = DEFAULT_MAX_PDF_PAGES
+    max_pdf_chars_per_page: int = DEFAULT_MAX_PDF_CHARS_PER_PAGE
+    max_pdf_chars: int = DEFAULT_MAX_PDF_CHARS
     reading_order: str = "xycut"
     reflow: bool = True
     strip_furniture: bool = True
@@ -718,6 +726,10 @@ class _Options:
             ),
             max_llm_calls=_limit(kwargs, "max_llm_calls", DEFAULT_MAX_LLM_CALLS),
             max_pdf_pages=_limit(kwargs, "max_pdf_pages", DEFAULT_MAX_PDF_PAGES),
+            max_pdf_chars_per_page=_limit(
+                kwargs, "max_pdf_chars_per_page", DEFAULT_MAX_PDF_CHARS_PER_PAGE
+            ),
+            max_pdf_chars=_limit(kwargs, "max_pdf_chars", DEFAULT_MAX_PDF_CHARS),
             reading_order=order,
             reflow=_flag(kwargs, "pdf_reflow", True),
             strip_furniture=_flag(kwargs, "pdf_strip_headers_footers", True),
@@ -791,6 +803,8 @@ class _State:
     ocr_pages: List[int] = field(default_factory=list)
     ocr_cache: Dict[str, str] = field(default_factory=dict)
     ocr_skipped: List[int] = field(default_factory=list)
+    # Characters of text seen so far, against max_pdf_chars.
+    chars: int = 0
 
 
 def _page_list(pages: List[int]) -> str:
@@ -896,6 +910,33 @@ def _is_sparse_over_image(page: Any, visible: Sequence[Dict[str, Any]]) -> bool:
     except (KeyError, TypeError, ValueError):
         return False
     return text_area < _SPARSE_TEXT_SHARE * area
+
+
+def _charge_chars(count: int, page_no: int, opts: _Options, state: _State) -> None:
+    """Count one page's characters against the page and document limits.
+
+    The page is already parsed when this runs, so the per-page limit bounds
+    what is kept and rendered, not what pdfminer reads.
+    """
+    if 0 < opts.max_pdf_chars_per_page < count:
+        raise ResourceLimitException(
+            f"Page {page_no} of the PDF has more than "
+            f"{opts.max_pdf_chars_per_page} characters of text "
+            "(max_pdf_chars_per_page); refusing to convert it."
+        )
+    state.chars += count
+    if 0 < opts.max_pdf_chars < state.chars:
+        raise ResourceLimitException(
+            f"The PDF has more than {opts.max_pdf_chars} characters of text "
+            "(max_pdf_chars); refusing to convert it."
+        )
+
+
+def _check_text_size(text: str, opts: _Options) -> None:
+    """The limits of _charge_chars for text pdfminer extracted in one go."""
+    state = _State()
+    for i, page in enumerate(text.split("\x0c")):
+        _charge_chars(len(page), i + 1, opts, state)
 
 
 def _check_page_count(pdf_bytes: io.BytesIO, max_pages: int) -> None:
@@ -1148,6 +1189,7 @@ class PdfConverter(DocumentConverter):
         """Plain text for the whole document via pdfminer."""
         pdf_bytes.seek(0)
         raw = pdfminer.high_level.extract_text(pdf_bytes)
+        _check_text_size(raw, opts)
         metadata = self._read_metadata(pdf_bytes)
         sections = [
             DocumentSection(
@@ -1328,6 +1370,7 @@ class PdfConverter(DocumentConverter):
                 logger.debug("No text from pdfplumber; trying pdfminer.")
                 pdf_bytes.seek(0)
                 markdown = pdfminer.high_level.extract_text(pdf_bytes)
+                _check_text_size(markdown, opts)
 
         # Merge MasterFormat-style partial numbering with the following text
         markdown = _merge_partial_numbering_lines(markdown)
@@ -1444,6 +1487,7 @@ class PdfConverter(DocumentConverter):
     ) -> _PageRecord:
         """Analyse one open page; everything that needs the page happens here."""
         chars = page.chars
+        _charge_chars(len(chars), page_no, opts, state)
         visible = [c for c in chars if str(c.get("text", "")).strip()]
         state.sizes.update(round(float(c.get("size", 0.0)), 1) for c in visible)
         no_text_layer = True
