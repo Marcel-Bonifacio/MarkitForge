@@ -71,6 +71,12 @@ def test_start_screen_holds_the_format_panels(client: TestClient) -> None:
         assert control in panel
     assert 'id="add-btn"' in page
     assert '<main class="layout no-files">' in page
+    # The start screen names both licences and links to their texts.
+    assert "Apache License 2.0" in page and "MIT License" in page
+    assert (
+        'href="https://github.com/Marcel-Bonifacio/MarkitForge/blob/main/LICENSE-APACHE"'
+        in page
+    )
 
 
 def test_info(client: TestClient) -> None:
