@@ -933,10 +933,15 @@ def _charge_chars(count: int, page_no: int, opts: _Options, state: _State) -> No
 
 
 def _check_text_size(text: str, opts: _Options) -> None:
-    """The limits of _charge_chars for text pdfminer extracted in one go."""
+    """The limits of _charge_chars for text pdfminer extracted in one go.
+
+    Only glyphs count, as page.chars does, not the spaces and line breaks
+    pdfminer's layout adds.
+    """
     state = _State()
     for i, page in enumerate(text.split("\x0c")):
-        _charge_chars(len(page), i + 1, opts, state)
+        glyphs = sum(1 for c in page if not c.isspace())
+        _charge_chars(glyphs, i + 1, opts, state)
 
 
 def _check_page_count(pdf_bytes: io.BytesIO, max_pages: int) -> None:

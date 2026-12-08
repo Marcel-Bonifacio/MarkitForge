@@ -15,6 +15,7 @@ from markitforge import ResourceLimitException, StreamInfo
 from markitforge_ocr._limits import OCRLimits
 from markitforge_ocr._ocr_service import OCRCache, OCRResult, _FragmentCache
 from markitforge_ocr._pdf_converter_with_ocr import PdfConverterWithOCR
+from markitforge_ocr._docx_converter_with_ocr import DocxConverterWithOCR
 
 
 def _png(size: tuple[int, int] = (60, 40)) -> bytes:
@@ -106,3 +107,27 @@ def test_full_page_fallback_reports_the_cap_per_page() -> None:
     assert markdown.count("## Page") == 2
     assert markdown.count("max_image_pixels") == 2
     assert service.extract_text.call_count == 0
+
+
+def test_docx_pictures_over_the_byte_cap_keep_the_native_image(tmp_path: Any) -> None:
+    from docx import Document
+
+    picture = tmp_path / "picture.png"
+    picture.write_bytes(_png())
+    document = Document()
+    document.add_paragraph("Before the picture.")
+    document.add_picture(str(picture))
+    out = io.BytesIO()
+    document.save(out)
+
+    service = _service()
+    with pytest.warns(RuntimeWarning, match="DOCX image skipped"):
+        result = DocxConverterWithOCR().convert(
+            io.BytesIO(out.getvalue()),
+            StreamInfo(extension=".docx"),
+            ocr_service=service,
+            max_image_bytes=10,
+        )
+    assert service.extract_text.call_count == 0
+    assert "found text" not in result.markdown
+    assert "Before the picture." in result.markdown

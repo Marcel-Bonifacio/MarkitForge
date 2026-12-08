@@ -13,6 +13,7 @@ unlimited. An image over a cap is skipped with a warning; the rest of the
 document converts as usual.
 """
 
+import math
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -63,7 +64,8 @@ class OCRLimits:
         """
         if self.max_image_pixels <= 0:
             return
-        pixels = int(width * scale) * int(height * scale)
+        # Renderers round each side up.
+        pixels = math.ceil(width * scale) * math.ceil(height * scale)
         if pixels > self.max_image_pixels:
             raise ResourceLimitException(
                 f"The image would be {pixels:,} pixels, more than "
