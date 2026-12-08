@@ -64,7 +64,7 @@ def _check_url(value: Any) -> str:
         raise LLMSettingsError("The address must start with http:// or https://")
     if parsed.username or parsed.password:
         raise LLMSettingsError(
-            "Please don't put a user name or password in the address; "
+            "Leave the user name and password out of the address; "
             "use the API key field."
         )
     return url.rstrip("/")
@@ -73,7 +73,7 @@ def _check_url(value: Any) -> str:
 def _check_model(value: Any) -> str:
     if not isinstance(value, str) or not _MODEL_RE.match(value.strip()):
         raise LLMSettingsError(
-            "Please enter a model name (letters, numbers and . : / @ + - _)."
+            "Enter a model name (letters, numbers and . : / @ + - _)."
         )
     return value.strip()
 

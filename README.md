@@ -18,7 +18,7 @@ MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/mar
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/gui-home-dark.jpg">
-  <img alt="MarkitForge start screen: a drop zone, and one card per supported format" src="assets/screenshots/gui-home-light.jpg" width="800">
+  <img alt="MarkitForge start screen: one card per supported format" src="assets/screenshots/gui-home-light.jpg" width="800">
 </picture>
 
 <picture>

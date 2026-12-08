@@ -238,6 +238,10 @@ input::placeholder { color: var(--faint); }
 
 .viewer { min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: none; }
 
+/* Nothing converted yet: the start screen takes the whole width. */
+.layout.no-files { grid-template-columns: minmax(0, 1fr); }
+.layout.no-files .sidebar { display: none; }
+
 /* Cards: the sidebar sections and the result area share one look. */
 .dropzone, .url-form, .options, .files, .viewer-content, .error-card {
   background: var(--surface);
@@ -289,7 +293,8 @@ input::placeholder { color: var(--faint); }
 .options[open] summary { border-bottom: 1px solid var(--border); }
 .options[open] { padding-bottom: 10px; }
 .option { padding: 12px 0; }
-.option + .option { border-top: 1px solid var(--border); }
+/* A line between options that are shown; hidden ones must not leave one behind. */
+.option:not([hidden]) ~ .option:not([hidden]) { border-top: 1px solid var(--border); }
 .check { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
 .check input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
 .check + .help { margin-left: 27px; }
@@ -354,6 +359,7 @@ input::placeholder { color: var(--faint); }
   flex: 1; display: flex; align-items: flex-start; justify-content: center;
   padding: 36px 16px 48px;
 }
+.viewer-empty { overflow-y: auto; min-height: 0; }
 .viewer-status { align-items: center; flex-direction: column; gap: 14px; color: var(--muted); }
 .viewer-error { align-items: center; }
 
@@ -389,6 +395,16 @@ input::placeholder { color: var(--faint); }
 .format-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .format-title { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .format-desc { font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+
+/* ---------- format panel: one format's drop zone and options ---------- */
+
+.format-panel { width: 100%; max-width: 760px; }
+.panel-back { margin: 0 0 14px -8px; }
+.panel-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.panel-head .format-icon { margin: 0; flex: none; }
+.panel-head h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; outline: none; }
+.panel-head .help { margin: 2px 0 0; font-size: 14px; }
+.panel-body { display: flex; flex-direction: column; gap: 14px; }
 
 /* ---------- error state ---------- */
 
