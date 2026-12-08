@@ -67,7 +67,7 @@ Working with it
 - Magika is optional, so the core install is lighter.
 
 Safety
-- Limits on zip bombs, huge PDFs, model calls and downloads; a guard against requests to internal addresses; LibreOffice runs sandboxed. Details in [SECURITY.md](SECURITY.md).
+- Limits on zip bombs, huge PDFs, PDFs packed with hidden text, oversized pictures sent to OCR, model calls and downloads; a guard against requests to internal addresses; LibreOffice runs sandboxed. Details in [SECURITY.md](SECURITY.md).
 
 MCP server
 - `convert_to_file` keeps large documents out of the conversation; `get_document_info` and `list_supported_formats` are new; `convert_to_markdown` takes `pages` and `max_chars`.
@@ -134,6 +134,8 @@ table_format = "auto"
 
 [limits]
 max_pdf_pages = 2000
+max_pdf_chars = 1000000          # characters of text per PDF; 0 = no limit
+max_image_pixels = 20000000      # per picture sent to OCR
 block_private_networks = true
 
 [llm]
@@ -216,6 +218,8 @@ print(result.markdown)
 ```
 
 Without an `llm_client` the plugin loads but does nothing, and the built-in converter runs as usual.
+
+Pictures larger than 40 megapixels or 20 MB are not sent to the model. The plugin skips them with a warning and keeps the rest of the document. Change the caps with `max_image_pixels` and `max_image_bytes` in `convert()` or under `[limits]` in the config file; 0 removes a cap.
 
 More in [packages/markitforge-ocr/README.md](packages/markitforge-ocr/README.md).
 
