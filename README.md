@@ -11,7 +11,7 @@ Turns PDFs, Word, Excel, PowerPoint, web pages and other files into Markdown. Us
 
 MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/markitdown). Code written for MarkItDown keeps working: `from markitforge import MarkItDown` is an alias, and `markitdown.plugin` plugins still load.
 
-Free and open source. New MarkitForge code is under the [Apache License 2.0](LICENSE-APACHE); the code from MarkItDown stays under the [MIT License](LICENSE). Details in [License and attribution](#license-and-attribution).
+MarkitForge is licensed under the [Apache License, Version 2.0](https://github.com/Marcel-Bonifacio/MarkitForge/blob/main/LICENSE-APACHE). Portions derived from [MarkItDown](https://github.com/microsoft/markitdown), Copyright © Microsoft Corporation, remain licensed under the [MIT License](https://github.com/Marcel-Bonifacio/MarkitForge/blob/main/LICENSE). See [License and attribution](#license-and-attribution).
 
 > [!IMPORTANT]
 > MarkitForge reads and fetches whatever the process it runs in can reach. On a server, check untrusted input first; see [Security](#security).
