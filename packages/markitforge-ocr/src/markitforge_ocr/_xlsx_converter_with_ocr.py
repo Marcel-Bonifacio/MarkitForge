@@ -11,6 +11,7 @@ from typing import Any, BinaryIO, Optional
 from markitforge import DocumentConverterResult, StreamInfo
 from markitforge.converters import XlsxConverter
 
+from ._limits import OCRLimits
 from ._ocr_service import LLMVisionOCRService, _FragmentCache
 
 
@@ -33,7 +34,7 @@ class XlsxConverterWithOCR(XlsxConverter):
         stream_info: StreamInfo,
         **kwargs: Any,
     ) -> DocumentConverterResult:
-        kwargs["_xlsx_ocr_cache"] = _FragmentCache()
+        kwargs["_xlsx_ocr_cache"] = _FragmentCache(OCRLimits.from_kwargs(kwargs))
         return super().convert(file_stream, stream_info, **kwargs)
 
     def _image_to_html(
@@ -50,5 +51,5 @@ class XlsxConverterWithOCR(XlsxConverter):
         # a repeated image reuses the first result, a failed one included.
         cache: Optional[_FragmentCache] = kwargs.get("_xlsx_ocr_cache")
         if cache is None:
-            cache = _FragmentCache()
+            cache = _FragmentCache(OCRLimits.from_kwargs(kwargs))
         return cache.fragment(ocr_service, image_stream, stream_info, "XLSX")

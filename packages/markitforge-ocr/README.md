@@ -102,6 +102,21 @@ When a file is converted:
 4. The returned text is placed alongside document content (XLSX images follow their sheet's table)
 5. If the LLM call fails, conversion continues without that image's text
 
+### Size limits
+
+Large pictures cost memory to decode and tokens to send. Two caps apply to every picture before it reaches the model:
+
+| Limit | Default | Checked |
+|---|---|---|
+| `max_image_pixels` | 40,000,000 | Before a PDF page or region is rendered, and before an embedded picture is decoded |
+| `max_image_bytes` | 20 MB | Before a picture is sent to the model |
+
+A picture over a cap is skipped with a `RuntimeWarning`. In Word, PowerPoint and Excel files it stays as the native image. Pass the caps to `convert()` or set them under `[limits]` in the config file; 0 removes a cap.
+
+```python
+md.convert("scan.pdf", max_image_pixels=80_000_000, max_image_bytes=0)
+```
+
 The DOCX, PPTX, and XLSX converters subclass their core counterparts and override the same semi-private `_image_to_html` method. Core handles native content, preprocessing, and placement; the plugin supplies escaped OCR HTML, which passes through the shared HTML-to-Markdown renderer. PDF uses its separate existing pipeline.
 
 ## Supported File Formats
@@ -170,6 +185,10 @@ Confirm the plugin is installed and discovered:
 ```bash
 markitforge --list-plugins   # should show: ocr
 ```
+
+### A picture was skipped
+
+A warning such as `Page 3 image 0 skipped: ... max_image_pixels` means the picture was over a size cap. Raise `max_image_pixels` or `max_image_bytes` for that conversion if the picture is needed; see [Size limits](#size-limits).
 
 ### API errors
 
