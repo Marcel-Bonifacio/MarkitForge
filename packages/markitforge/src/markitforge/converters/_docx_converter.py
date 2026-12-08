@@ -412,6 +412,7 @@ class DocxConverter(HtmlConverter):
         if image_adapter is not None:
             html_result = image_adapter.replace_images(html_result)
 
+        check_cancelled(kwargs)
         result = self._html_converter.convert_string(html_result, **kwargs)
 
         sections = [
@@ -446,6 +447,7 @@ class DocxConverter(HtmlConverter):
         assets: List[DocumentAsset] = images.assets
         warnings.extend(images.warnings)
 
+        check_cancelled(kwargs)
         report_progress(kwargs, "page", 1, 1)
         return DocumentConverterResult(
             markdown=markdown,

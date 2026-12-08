@@ -2,17 +2,17 @@
 
 > Part of [MarkitForge](https://github.com/Marcel-Bonifacio/MarkitForge), a fork of [MarkItDown](https://github.com/microsoft/markitdown) (MIT, Copyright (c) Microsoft Corporation). This package is new MarkitForge code under the Apache License 2.0; see `LICENSE-APACHE` and `NOTICE`.
 
-A friendly app for converting files to Markdown without using a terminal.
+An app that converts files to Markdown without a terminal.
 Drop in PDFs, Word, PowerPoint and Excel files, web pages, EPUBs, images and
-more. You can then read the result, look at the raw Markdown, check the
-document details, and download the `.md` file.
+more. Read the result, see the raw Markdown, check the document details,
+and download the `.md` file.
 
 Everything runs on your own computer. The app is a small local web server
 that only your own browser can reach, and your files are not uploaded to the
 internet. Web pages and YouTube links you paste are downloaded directly from
-the site. The optional AI options use a model on this computer (Ollama) by
-default; if you choose an online AI service instead, page images are sent
-there.
+the site. The optional image and text recognition features use a model on
+this computer (Ollama) by default; if you choose an online AI service
+instead, page images are sent there.
 
 ## Start it without a terminal
 
@@ -26,7 +26,7 @@ The `launchers/` folder in this package has double-click starters:
 1. Download or clone the whole MarkitForge folder. The launchers install
    MarkitForge from that folder, so keep them where they are.
 2. Double-click the launcher for your system.
-3. **The first start takes a few minutes.** The launcher creates a private
+3. The first start takes a few minutes: the launcher creates a private
    Python environment in `launchers/.venv` and installs MarkitForge into it.
    It uses [`uv`](https://docs.astral.sh/uv/) if you have it, and otherwise
    uses Python 3.10 or newer from [python.org](https://www.python.org/downloads/).
@@ -71,8 +71,10 @@ moving the folder, delete `launchers/.venv` and double-click the launcher again.
     footers* (Word).
   * *Keep pictures inside the Markdown* embeds images in the text, which makes
     the file much larger.
-* **AI options** (see [AI options](#ai-options) below): read scanned pages
-  (OCR), describe images, turn formulas into LaTeX, and save images.
+* **Image and text recognition** (see
+  [Image and text recognition](#image-and-text-recognition) below): read
+  scanned pages (OCR), describe images, turn formulas into LaTeX, and save
+  images.
 * **Results.** Your files are listed on the left. Each one shows whether it is
   still converting, finished, cancelled or failed, and a failed file shows the
   reason. Select a file to see four tabs:
@@ -111,9 +113,10 @@ The app works in a narrow window (down to about 400 pixels wide) and can be
 used with the keyboard. Use Tab to move around, the arrow keys to switch tabs
 and themes, and Up/Down to move through the file list.
 
-## AI options
+## Image and text recognition
 
-These need an AI model that can read images. Open **AI options** on the left.
+These need an AI model that can read images. Open **Image and text
+recognition** on the left.
 
 | Option | What it does |
 |--------|--------------|
@@ -131,7 +134,8 @@ These need an AI model that can read images. Open **AI options** on the left.
 * **OpenAI-compatible service**: enter the service's address (for example
   `https://api.openai.com/v1`), a model name and your API key. **With this
   choice, page images and pictures from your files are sent to that
-  service** when an AI option is ticked. The panel says where your files go.
+  service** when one of these options is ticked. The panel says where your
+  files go.
 
 The API key is kept only in the app's memory while it runs. It is never
 written to disk, to the history or to a log, and it is never sent back to the

@@ -6,6 +6,7 @@ from typing import Any, BinaryIO, Dict, List, Union
 from urllib.parse import parse_qs, urlparse, unquote
 
 from .._base_converter import DocumentConverter, DocumentConverterResult
+from .._exceptions import FileConversionException
 from .._stream_info import StreamInfo
 from ._html_converter import HtmlConverter
 
@@ -253,4 +254,6 @@ class YouTubeConverter(DocumentConverter):
                     time.sleep(delay)  # Wait before retrying
                 attempt += 1
         # If all attempts fail, raise the last exception
-        raise Exception(f"Operation failed after {retries} attempts.")
+        raise FileConversionException(
+            f"Fetching the YouTube transcript failed after {retries} attempts."
+        )

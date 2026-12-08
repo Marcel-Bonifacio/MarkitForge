@@ -7,40 +7,25 @@
 
 # MarkitForge
 
-Turn PDFs, Word, PowerPoint, Excel, web pages and more into clean, structured Markdown — from Python, the command line, an MCP server, or a **desktop-style app that needs no terminal**.
+Turns PDFs, Word, Excel, PowerPoint, web pages and other files into Markdown. Use it as a desktop app, a command, a Python library or an MCP server.
 
-MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/markitdown) (MIT). It keeps MarkItDown's API (`from markitforge import MarkItDown` still works, and plugins written for `markitdown.plugin` still load).
+MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/markitdown). Code written for MarkItDown keeps working: `from markitforge import MarkItDown` is an alias, and `markitdown.plugin` plugins still load.
 
 > [!IMPORTANT]
-> MarkitForge performs I/O with the privileges of the current process. Like open() or requests.get(), it will access resources that the process itself can access. Sanitize your inputs in untrusted environments, and call the narrowest `convert_*` function needed for your use case (e.g., `convert_stream()`, or `convert_local()`). See the [Security Considerations](#security-considerations) section of the documentation for more information.
+> MarkitForge reads and fetches whatever the process it runs in can reach. On a server, check untrusted input first; see [Security](#security).
 
-## What MarkitForge adds
+## Desktop app
 
-| Area | What changed |
-|---|---|
-| **PDF** | Reading order for multi-column pages, tables on every page (ruled, borderless, merged cells, continued across pages), headings from the outline or fonts, page headers/footers removed, per-page sections, metadata, OCR for scanned pages (`--ocr`), image export, optional [Docling](https://github.com/docling-project/docling) backend, LLM image descriptions and formula-to-LaTeX. |
-| **Pages** | `--page-markers` puts `<!-- page N -->` between pages / slides / sheets. `--pages 1-3,7` outputs only those pages. |
-| **Excel** | Blank cells stay blank (no more `NaN`), whole numbers stay whole, hidden sheets skipped unless `--include-hidden-sheets`. |
-| **Word** | Page markers, document properties, optional headers/footers, LLM image descriptions. |
-| **Tables** | `--table-format auto` writes HTML tables only where cells are merged, so nothing is lost. |
-| **New formats** | `.doc`, `.rtf`, `.odt`, `.odp`, `.ods`, `.ppt`, `.wpd` and Apple `.pages` / `.numbers` / `.key` (via LibreOffice), `.eml` email, `.mht/.mhtml` (also OneNote and Word web exports), `.tsv`. |
-| **Structured results** | Every result carries `metadata`, `pages`, `assets` and `warnings`; `--json` prints them. |
-| **Batch** | `markitforge docs/ -r --glob "*.pdf" -o out/ -j 4` converts whole folders in parallel. |
-| **RAG output** | `--chunks heading\|tokens` writes JSON Lines chunks with heading path and page range; `--front-matter` adds YAML metadata; `--assets-dir` saves images as files. |
-| **Config file** | Defaults, safety limits and the LLM provider (Ollama or any OpenAI-compatible API) in `~/.config/markitforge/config.toml`. |
-| **Progress and cancel** | `progress=` and `cancel_event=` in the Python API; `--progress` on the command line. |
-| **Safety** | Limits for zip bombs, huge PDFs, LLM calls and downloads; SSRF guard; sandboxed LibreOffice. See [SECURITY.md](SECURITY.md). |
-| **MCP** | New tools: `convert_to_file` (keeps big docs out of the chat), `get_document_info`, `list_supported_formats`; `pages` and `max_chars` on `convert_to_markdown`. |
-| **Lighter install** | Magika (file-type sniffing) is optional. |
-| **Quality** | A [benchmark](benchmarks/) scores tables, headings, reading order and junk on fixed documents and runs in CI. |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/gui-dark.jpg">
+  <img alt="MarkitForge: a converted PDF shown as rendered Markdown next to the file list" src="assets/screenshots/gui-light.jpg" width="800">
+</picture>
 
-## Desktop app (no terminal needed)
+Drop files in, read the result, download the `.md`. Everything runs on your computer; nothing is uploaded unless you turn on an online model.
 
-The `markitforge-gui` package is a local app that runs in your browser. Drop files in, see the rendered Markdown next to the raw `.md`, then download or copy it. Nothing leaves your computer.
+**Without a terminal:** open `packages/markitforge-gui/launchers/` and double-click `MarkitForge.command` (macOS) or `MarkitForge.bat` (Windows). The first start installs what it needs into a private folder, which takes a few minutes; later starts take seconds. Python 3.10 or newer must be installed ([python.org](https://www.python.org/downloads/)).
 
-**Easiest start:** open `packages/markitforge-gui/launchers/` and double-click **`MarkitForge.command`** (macOS) or **`MarkitForge.bat`** (Windows). The first run installs everything into a private folder (a few minutes); later runs start in seconds. You need Python 3.10+ installed ([python.org](https://www.python.org/downloads/)).
-
-From a terminal:
+**From a terminal:**
 
 ```bash
 git clone https://github.com/Marcel-Bonifacio/MarkitForge.git
@@ -49,130 +34,98 @@ pip install -e 'packages/markitforge[all]' -e packages/markitforge-gui
 markitforge-gui
 ```
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/gui-dark.jpg">
-  <img alt="MarkitForge desktop app: a converted PDF with its table rendered as Markdown" src="assets/screenshots/gui-light.jpg" width="800">
-</picture>
+The app can also convert whole folders, show the original beside the Markdown, let you edit the Markdown before saving, keep a history across restarts, and read scanned pages or describe pictures with a local Ollama model or an online service. Options and the HTTP API are described in [packages/markitforge-gui/README.md](packages/markitforge-gui/README.md). Installers (`.dmg`, Windows `.zip`) are built by the release workflow; see [packaging/](packaging/).
 
-Features: drag in files or whole folders, progress with Cancel, Preview / Markdown (editable) / Original side by side / Details, page selection, Light, Dark or System theme, history that survives restarts, and optional AI features (OCR, image descriptions, formulas) with a local Ollama model or any OpenAI-compatible service.
+## What is different from MarkItDown
 
-**Installers:** the release workflow builds a macOS `.dmg` and a Windows `.zip` (see [packaging/](packaging/)). Until releases are published and signed, build them yourself or use the launchers below.
+PDF
+- Text comes out in reading order on multi-column pages.
+- Tables are found on every page: ruled, borderless, with merged cells, and continued across pages.
+- Headings come from the PDF outline when there is one, otherwise from fonts and spacing.
+- Running headers and footers are removed. Wrapped lines are joined and end-of-line hyphens undone.
+- Scanned pages can be read with `--ocr`. Pictures can be saved as files or described by a model. Formulas can be written as LaTeX.
+- [Docling](https://github.com/docling-project/docling) can be used as the PDF engine.
 
-See [`packages/markitforge-gui/README.md`](packages/markitforge-gui/README.md) for options.
+Office files
+- Excel: blank cells stay blank, whole numbers stay whole, a title row above a table becomes a caption, several tables on one sheet are kept apart, hidden sheets are skipped unless asked for.
+- Word: page markers, document properties, optional headers and footers.
+- Tables with merged cells can be written as HTML (`--table-format auto`) so nothing is lost.
 
-## Quality benchmark
+More formats
+- `.doc`, `.rtf`, `.odt`, `.odp`, `.ods`, `.ppt`, `.wpd` and Apple `.pages`, `.numbers`, `.key` through LibreOffice.
+- `.eml` email, `.mht` and `.mhtml` web archives (what OneNote and Word export), `.tsv`.
 
-`python benchmarks/run_benchmark.py` builds tricky documents from code and scores the output (1.00 = perfect). Same documents, upstream MarkItDown vs MarkitForge:
+Output
+- Every result carries `metadata`, `pages`, `assets` and `warnings`; `--json` prints them all.
+- `--page-markers` puts `<!-- page N -->` between pages, slides or sheets; `--pages 1-3,7` keeps only those.
+- For retrieval pipelines: `--chunks` writes JSON Lines chunks with heading path and page range, `--front-matter` adds YAML metadata, `--assets-dir` saves images as files.
 
-| Document | What it tests | MarkItDown 0.1.x | MarkitForge |
-|---|---|---|---|
-| PDF report | headings, ruled table, page break | 0.60 | **1.00** |
-| Two-column PDF | heading next to a column, reading order | 0.75 | **1.00** |
-| Word, merged cells | headings, table cells | 1.00 | 1.00 |
-| Excel, blanks + hidden sheet | no `NaN`, no hidden data, whole numbers | 0.64 | **1.00** |
+Working with it
+- Whole folders at once: `markitforge docs/ -r --glob "*.pdf" -o out/ -j 4`.
+- A config file for defaults, limits and the model provider: `~/.config/markitforge/config.toml`.
+- Progress callbacks and cancellation in the Python API, `--progress` on the command line.
+- Magika is optional, so the core install is lighter.
 
-Full details: [`benchmarks/README.md`](benchmarks/README.md).
+Safety
+- Limits on zip bombs, huge PDFs, model calls and downloads; a guard against requests to internal addresses; LibreOffice runs sandboxed. Details in [SECURITY.md](SECURITY.md).
 
-## Supported formats
+MCP server
+- `convert_to_file` keeps large documents out of the conversation; `get_document_info` and `list_supported_formats` are new; `convert_to_markdown` takes `pages` and `max_chars`.
 
-See [docs/FORMATS.md](docs/FORMATS.md), or run `markitforge --list-formats` to see what works on your machine.
-
-NOTE: Image captioning, image descriptions, formula transcription and speech transcription rely on web-hosted services.
-
-## Why Markdown?
-
-Markdown is extremely close to plain text, with minimal markup or formatting, but still
-provides a way to represent important document structure. Mainstream LLMs natively "_speak_" Markdown, and often incorporate Markdown into their
-responses unprompted. As a side benefit, Markdown conventions are also highly token-efficient.
-
-## Prerequisites
-MarkitForge requires Python 3.10 through 3.14. It is recommended to use a virtual environment to avoid dependency conflicts.
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-With `uv`:
-
-```bash
-uv venv --python=3.12 .venv
-source .venv/bin/activate
-# NOTE: use 'uv pip install' rather than just 'pip install' in this environment
-```
+A [benchmark](benchmarks/) scores tables, headings, reading order and leftover junk on fixed documents and runs in CI. The formats are listed in [docs/FORMATS.md](docs/FORMATS.md); `markitforge --list-formats` shows what works on your machine.
 
 ## Installation
 
-> [!WARNING]
-> MarkitForge is **not on PyPI yet**. Do not run `pip install markitforge` (or `markitforge-gui`, `-mcp`, `-ocr`): those names are unclaimed, so anyone could publish a package under them. Install from source, and install the sub-packages together with the core from the same checkout so pip never looks the core up on PyPI.
+MarkitForge needs Python 3.10 to 3.14. It is not on PyPI yet, and the `markitforge` names there are unclaimed, so install from this repository only.
 
 ```bash
 git clone https://github.com/Marcel-Bonifacio/MarkitForge.git
 cd MarkitForge
+python -m venv .venv && source .venv/bin/activate   # or: uv venv && source .venv/bin/activate
 pip install -e 'packages/markitforge[all]'
 ```
 
-To convert `.doc`, `.rtf` and OpenDocument files, also install [LibreOffice](https://www.libreoffice.org/download/).
-
-## Usage
-
-### Command-Line
+Install the other packages from the same checkout so pip never looks the core up on PyPI:
 
 ```bash
-markitforge path-to-file.pdf > document.md
+pip install -e packages/markitforge-gui   # the desktop app
+pip install -e packages/markitforge-mcp   # the MCP server
+pip install -e packages/markitforge-ocr   # OCR through a vision model
 ```
 
-Or use `-o` to specify the output file:
+To convert `.doc`, `.rtf`, OpenDocument and Apple iWork files, install [LibreOffice](https://www.libreoffice.org/download/) as well.
+
+## Command line
 
 ```bash
-markitforge path-to-file.pdf -o document.md
-```
+markitforge report.pdf                       # Markdown to standard output
+markitforge report.pdf -o report.md
+cat report.pdf | markitforge -x pdf          # from a pipe, with a type hint
 
-You can also pipe content:
-
-```bash
-cat path-to-file.pdf | markitforge
-```
-
-#### MarkitForge options
-
-```bash
-# Page markers, and only some pages
-markitforge report.pdf --page-markers
-markitforge slides.pptx --pages 2-4
-
-# Everything as JSON (markdown + metadata + pages + warnings)
-markitforge report.pdf --json > report.json
-
-# Merged-cell tables as HTML, plain tables as Markdown
-markitforge plan.docx --table-format auto
-
-# Whole folder, sub-folders too, 4 at a time
+markitforge report.pdf --page-markers        # <!-- page N --> between pages
+markitforge slides.pptx --pages 2-4          # only these pages
+markitforge report.pdf --json > report.json  # markdown, metadata, pages, warnings
+markitforge plan.docx --table-format auto    # HTML only for merged cells
 markitforge ./inbox -r --glob "*.pdf" -o ./markdown -j 4
-
-# Hard layouts: use Docling (pip install docling)
-markitforge paper.pdf --pdf-backend docling
-
-# Describe images and turn PDF math into LaTeX with an LLM
-export OPENAI_API_KEY=...
-markitforge paper.pdf --describe-images --transcribe-formulas --llm-model gpt-4o
-
-# What can this machine convert?
+markitforge paper.pdf --pdf-backend docling  # needs: pip install docling
 markitforge --list-formats
 ```
 
-Other flags: `--include-hidden-sheets`, `--include-headers-footers`, `--no-magika`, `--fetch-timeout SECONDS`, `--max-download-mb MB`, `--overwrite`. Run `markitforge --help` for all.
-
-#### OCR, LLM providers and the config file
+Scanned pages and pictures:
 
 ```bash
-# Scanned PDFs: tesseract (pip install 'markitforge[ocr]' + the tesseract program) ...
+# Tesseract on this computer (pip install 'markitforge[ocr]' and the tesseract program)
 markitforge scan.pdf --ocr --ocr-engine tesseract
-# ... or any vision model behind an OpenAI-compatible API, e.g. local Ollama:
+# A vision model behind an OpenAI-compatible API, here a local Ollama
 markitforge scan.pdf --ocr --llm-base-url http://localhost:11434/v1 --llm-model llama3.2-vision
+# Describe pictures and write PDF formulas as LaTeX with an online model
+export OPENAI_API_KEY=...
+markitforge paper.pdf --describe-images --transcribe-formulas --llm-model gpt-4o
 ```
 
-Put your usual settings in `~/.config/markitforge/config.toml` (or point `MARKITFORGE_CONFIG` at a file). Command-line flags win over the file; `--no-config` ignores it.
+Other flags: `--include-hidden-sheets`, `--include-headers-footers`, `--no-magika`, `--fetch-timeout`, `--max-download-mb`, `--overwrite`, `--progress`. `markitforge --help` lists them all.
+
+Settings you use every time can go in `~/.config/markitforge/config.toml` (or a file named by `MARKITFORGE_CONFIG`). Flags on the command line win; `--no-config` ignores the file.
 
 ```toml
 [defaults]
@@ -186,10 +139,10 @@ block_private_networks = true
 [llm]
 base_url = "http://localhost:11434/v1"
 model = "llama3.2-vision"
-api_key_env = "OPENAI_API_KEY"   # the variable's name; keys never go in the file
+api_key_env = "OPENAI_API_KEY"   # the name of the variable; keys never go in the file
 ```
 
-#### Output for RAG pipelines
+For retrieval pipelines:
 
 ```bash
 markitforge report.pdf --chunks heading --chunk-size 800 > report.jsonl
@@ -199,32 +152,30 @@ markitforge ./docs -r -o ./out --chunks tokens --chunk-overlap 80
 
 Each chunk line has `text`, `tokens`, `heading_path`, `page_start`, `page_end`, `source` and `title`. In Python: `result.chunks(by="heading", max_tokens=800)`, `result.front_matter()`, `result.save_assets("dir")`.
 
-### Optional Dependencies
-MarkitForge has optional dependencies for activating various file formats. Earlier in this document, we installed all optional dependencies with the `[all]` option. However, you can also install them individually for more control. For example:
+## Optional dependencies
+
+`[all]` installs every optional dependency. To install only some:
 
 ```bash
 pip install -e 'packages/markitforge[pdf, docx, pptx]'
 ```
 
-will install only the dependencies for PDF, DOCX, and PPTX files.
+The extras:
 
-At the moment, the following optional dependencies are available:
+* `[pptx]` PowerPoint files
+* `[docx]` Word files
+* `[xlsx]` Excel files
+* `[xls]` older Excel files
+* `[pdf]` PDF files
+* `[outlook]` Outlook messages
+* `[az-doc-intel]` Azure Document Intelligence
+* `[az-content-understanding]` Azure Content Understanding
+* `[audio-transcription]` audio transcription of wav and mp3 files
+* `[youtube-transcription]` fetching YouTube video transcription
 
-* `[all]` Installs all optional dependencies
-* `[pptx]` Installs dependencies for PowerPoint files
-* `[docx]` Installs dependencies for Word files
-* `[xlsx]` Installs dependencies for Excel files
-* `[xls]` Installs dependencies for older Excel files
-* `[pdf]` Installs dependencies for PDF files
-* `[outlook]` Installs dependencies for Outlook messages
-* `[az-doc-intel]` Installs dependencies for Azure Document Intelligence
-* `[az-content-understanding]` Installs dependencies for Azure Content Understanding
-* `[audio-transcription]` Installs dependencies for audio transcription of wav and mp3 files
-* `[youtube-transcription]` Installs dependencies for fetching YouTube video transcription
+## Plugins
 
-### Plugins
-
-MarkitForge also supports 3rd-party plugins. Plugins are disabled by default. To list installed plugins:
+Plugins are off by default. To list the installed ones:
 
 ```bash
 markitforge --list-plugins
@@ -236,22 +187,20 @@ To enable plugins use:
 markitforge --use-plugins path-to-file.pdf
 ```
 
-To find available plugins, search GitHub for the hashtag `#markitforge-plugin`. To develop a plugin, see `packages/markitforge-sample-plugin`.
+Search GitHub for `#markitforge-plugin` to find plugins. `packages/markitforge-sample-plugin` shows how to write one.
 
-#### markitforge-ocr Plugin
+### markitforge-ocr
 
-The `markitforge-ocr` plugin adds OCR support to PDF, DOCX, PPTX, and XLSX converters, extracting text from embedded images using LLM Vision — the same `llm_client` / `llm_model` pattern that MarkitForge already uses for image descriptions. No new ML libraries or binary dependencies required.
+Reads the text in pictures embedded in PDF, Word, PowerPoint and Excel files, using the same `llm_client` and `llm_model` as image descriptions. It needs no extra machine-learning libraries.
 
-**Installation:**
+Install:
 
 ```bash
 pip install -e packages/markitforge-ocr  # from the repo checkout
 pip install openai  # or any OpenAI-compatible client
 ```
 
-**Usage:**
-
-Pass the same `llm_client` and `llm_model` you would use for image descriptions:
+Then pass the same `llm_client` and `llm_model` you would use for image descriptions:
 
 ```python
 from markitforge import MarkitForge
@@ -266,60 +215,41 @@ result = md.convert("document_with_images.pdf")
 print(result.markdown)
 ```
 
-If no `llm_client` is provided the plugin still loads, but OCR is silently skipped and the standard built-in converter is used instead.
+Without an `llm_client` the plugin loads but does nothing, and the built-in converter runs as usual.
 
-See [`packages/markitforge-ocr/README.md`](packages/markitforge-ocr/README.md) for detailed documentation.
+More in [packages/markitforge-ocr/README.md](packages/markitforge-ocr/README.md).
+
+## Azure services
 
 ### Azure Content Understanding
 
-[Azure Content Understanding](https://learn.microsoft.com/azure/ai-services/content-understanding/) provides higher-quality conversion with structured field extraction (YAML front matter), multi-modal support (documents, images, audio, video), and configurable analyzers.
+[Azure Content Understanding](https://learn.microsoft.com/azure/ai-services/content-understanding/) is a paid cloud service that converts documents, images, audio and video, and can pull named fields out of them (invoice amounts, receipt dates, contract clauses) with [prebuilt](https://learn.microsoft.com/azure/ai-services/content-understanding/concepts/prebuilt-analyzers) or [custom](https://learn.microsoft.com/azure/ai-services/content-understanding/how-to/customize-analyzer-content-understanding-studio?tabs=portal) analyzers. The fields come back as YAML front matter. It is the only converter here that handles video.
+
+| | Built-in converters | Document Intelligence | Content Understanding |
+|---|---|---|---|
+| Runs | on your computer | in Azure | in Azure |
+| Named fields | no | `docintel_model_id`, query fields | analyzer fields |
+| Audio and video | audio only, basic | no | both |
+| Cost | none | per API call | per API call |
 
 Install: `pip install -e 'packages/markitforge[az-content-understanding]'`
 
-#### When to use Content Understanding
-
-Content Understanding is ideal when you need capabilities beyond what built-in or Document Intelligence converters provide:
-
-- **Audio and video files** — CU is the only option for video, and the higher-quality cloud option for audio. Built-in converters have no video support and only basic audio transcription.
-- **Structured field extraction** — [Prebuilt](https://learn.microsoft.com/azure/ai-services/content-understanding/concepts/prebuilt-analyzers) or [custom-built](https://learn.microsoft.com/azure/ai-services/content-understanding/how-to/customize-analyzer-content-understanding-studio?tabs=portal) analyzers extract domain-specific fields (invoice amounts, receipt dates, contract clauses) serialized as YAML front matter. Neither built-in nor Doc Intel integration exposes fields.
-- **Higher-quality document extraction** — Cloud-based layout analysis and OCR for scanned PDFs, complex tables, and multi-page documents.
-- **Single API for all modalities** — One `cu_endpoint` handles documents, images, audio, and video with automatic analyzer routing.
-
-| Capability | Built-in converters | Azure Document Intelligence | Azure Content Understanding |
-|------------|---------------------|-----------------------------|-----------------------------|
-| Document conversion | Offline, format-specific extraction | Cloud layout extraction | Cloud multimodal extraction |
-| Structured fields | Not available | YAML front matter from model or query fields | YAML front matter from analyzer fields |
-| Custom analyzers/models | Not available | Supported with `docintel_model_id` | Supported with `cu_analyzer_id` |
-| Audio and video | Basic audio, no video | Not supported | Audio and video analyzers |
-| Cost | Local compute only | Billable Azure API calls | Billable Azure API calls |
-
-**CLI:**
-
 ```bash
-markitforge path-to-file.pdf --use-cu --cu-endpoint "<content_understanding_endpoint>"
+markitforge report.pdf --use-cu --cu-endpoint "<content_understanding_endpoint>"
+export MARKITFORGE_CU_ENDPOINT="<content_understanding_endpoint>"   # then --use-cu alone is enough
 ```
-
-The endpoint can also be set once in the environment, so callers only need `--use-cu`:
-
-```bash
-export MARKITFORGE_CU_ENDPOINT="<content_understanding_endpoint>"
-markitforge path-to-file.pdf --use-cu
-```
-
-**Python API:**
 
 ```python
 from markitforge import MarkitForge
 
-# Zero-config — auto-selects analyzer per file type
 md = MarkitForge(cu_endpoint="<content_understanding_endpoint>")
-result = md.convert("report.pdf")   # documents → prebuilt-documentSearch
-result = md.convert("meeting.mp4")  # video → prebuilt-videoSearch
-result = md.convert("call.wav")     # audio → prebuilt-audioSearch
+result = md.convert("report.pdf")   # the analyzer is picked by file type
+result = md.convert("meeting.mp4")
+result = md.convert("call.wav")
 print(result.markdown)
 ```
 
-**With a custom analyzer** (for domain-specific field extraction):
+With a custom analyzer:
 
 ```python
 md = MarkitForge(
@@ -328,7 +258,6 @@ md = MarkitForge(
 )
 result = md.convert("invoice.pdf")
 print(result.markdown)
-# Output includes YAML front matter with extracted fields:
 # ---
 # contentType: document
 # fields:
@@ -339,24 +268,20 @@ print(result.markdown)
 # ...
 ```
 
-When `cu_analyzer_id` is set, the converter automatically scopes it to compatible file types based on the analyzer's modality. Incompatible types (e.g., audio files with a document analyzer) auto-route to default prebuilt analyzers.
-
-**Cost note:** Each `convert()` call for a CU-routed format is a billable Azure API call. Use `cu_file_types` to restrict which formats route to CU:
+A custom `cu_analyzer_id` is used only for the file types its modality supports; other types fall back to the prebuilt analyzer for their type. Every call that goes to Content Understanding is billed, so restrict it to the formats you need:
 
 ```python
 from markitforge.converters import ContentUnderstandingFileType
 
 md = MarkitForge(
     cu_endpoint="<content_understanding_endpoint>",
-    cu_file_types=[ContentUnderstandingFileType.PDF],  # only PDFs use CU
+    cu_file_types=[ContentUnderstandingFileType.PDF],
 )
 ```
 
-More information about Azure Content Understanding can be found [here](https://learn.microsoft.com/azure/ai-services/content-understanding/).
-
 ### Azure Document Intelligence
 
-To use Microsoft Document Intelligence for conversion:
+To convert with Azure Document Intelligence:
 
 ```bash
 export AZURE_API_KEY="<document_intelligence_api_key>"
@@ -395,16 +320,15 @@ See the
 and [pricing](https://azure.microsoft.com/pricing/details/document-intelligence/)
 for details.
 
-More information about how to set up an Azure Document Intelligence Resource can be found [here](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/how-to-guides/create-document-intelligence-resource?view=doc-intel-4.0.0)
+See [how to create a Document Intelligence resource](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/how-to-guides/create-document-intelligence-resource?view=doc-intel-4.0.0).
 
-### Python API
+## Python
 
-Basic usage in Python:
 
 ```python
 from markitforge import MarkitForge
 
-md = MarkitForge(enable_plugins=False) # Set to True to enable plugins
+md = MarkitForge()  # enable_plugins=True loads installed plugins
 result = md.convert("test.xlsx")
 print(result.markdown)
 ```
@@ -487,7 +411,7 @@ Documents without extracted fields retain an empty mapping in that list; no
 front matter is emitted when all documents have empty fields. Selection groups
 are represented as lists of selected values.
 
-To use Large Language Models for image descriptions (currently only for pptx and image files), provide `llm_client` and `llm_model`:
+For image descriptions from a vision model, pass `llm_client` and `llm_model`:
 
 ```python
 from markitforge import MarkitForge
@@ -503,7 +427,7 @@ print(result.markdown)
 
 If any attempt succeeds, image conversion continues normally. If the client raises an error after exhausting its retries, or encounters a non-retryable error, MarkitForge tries other applicable converters and raises `FileConversionException` only if none succeeds.
 
-### Docker
+## Docker
 
 ```sh
 docker build -t markitforge:latest .
@@ -512,78 +436,31 @@ docker run --rm -i markitforge:latest < ~/your-file.pdf > output.md
 
 ## Contributing
 
-Before starting significant work, please read [What to Contribute](#what-to-contribute), which describes what is in and out of scope for this repository.
+Open an issue before starting anything large. By contributing you agree your work is released under the Apache License 2.0 (see [NOTICE](NOTICE)). Fixes that also apply to MarkItDown are worth sending to [microsoft/markitdown](https://github.com/microsoft/markitdown) as well.
 
-Contributions are welcome. Open an issue first for big changes. By contributing you agree your work is released under the Apache License 2.0 (see [NOTICE](NOTICE)).
+Welcome here: better output from the existing converters, bug fixes, speed and safety improvements, the command line, the MCP server, the desktop app, tests and documentation. New file formats are added with care, because each one brings dependencies; a format can also ship as a plugin outside this repository (see `packages/markitforge-sample-plugin`, and tag the repository `#markitforge-plugin`). Hosted services, web APIs and other applications built on MarkitForge belong in their own projects that depend on the `markitforge` package.
 
-Fixes that are not MarkitForge-specific are best sent upstream to [microsoft/markitdown](https://github.com/microsoft/markitdown) too.
-
-### What to Contribute
-
-MarkitForge is a Python utility for converting files to Markdown for use with LLMs and related text analysis pipelines. The core packages are Python libraries for other systems to build on. The one end-user app, `markitforge-gui`, stays a thin layer over the library.
-
-#### In scope
-
-- Improvements to the fidelity of existing converters (New formats are added sparingly -- especially if they incur new dependencies. In most cases, new formats can be better supported via [3rd-party plugins](#extending-markitforge-without-changing-this-repository).)
-- Bug fixes, performance improvements, and security fixes
-- The `markitforge` command-line interface
-- The `markitforge-mcp` package
-- Tests, documentation, and developer tooling
-
-#### Out of scope
-
-We cannot accept additional applications, services, or servers. This includes:
-
-- Web servers, REST or HTTP APIs, and hosted conversion services
-- Web frontends and browser-based user interfaces
-- Desktop and mobile applications (PyQt, PySide, Tkinter, Electron, Flutter, and similar)
-
-Projects like these are genuinely useful, and we would rather see them thrive than be turned away. If you are interested in providing a web service, API, or graphical application for MarkitForge, please maintain it as a separate package or project that depends on [`markitforge` from PyPI](https://pypi.org/project/markitforge/).
-
-### Extending MarkitForge Without Changing This Repository
-
-MarkitForge supports 3rd-party plugins, so support for a new format can be published and installed independently of this repository:
+### Tests
 
 ```sh
-markitforge --list-plugins
-markitforge --use-plugins path-to-file.pdf
+cd packages/markitforge
+pip install hatch
+hatch test
+pre-commit run --all-files   # before opening a pull request
 ```
 
-See `packages/markitforge-sample-plugin` to get started, and tag your repository `#markitforge-plugin` so that others can find it.
+Each other package has its own `tests/` folder; run `pytest` inside it.
 
-### How to Contribute
+## Security
 
-You can help by looking at [issues](https://github.com/Marcel-Bonifacio/MarkitForge/issues) or reviewing [pull requests](https://github.com/Marcel-Bonifacio/MarkitForge/pulls). Contributions within the scope described above are welcome.
+MarkitForge reads and fetches with the privileges of the process it runs in, like `open()` or `requests.get()`.
 
-### Running Tests and Checks
+- Do not pass untrusted input straight to MarkitForge from a server. Check file paths and URL schemes first, and block private, loopback and link-local addresses.
+- `MarkitForge(block_private_networks=True)`, or `MARKITFORGE_BLOCK_PRIVATE_URLS=1`, refuses URLs that resolve to internal addresses, on every redirect. It checks and then connects, so a hostile DNS server can still race it; on public servers also restrict outgoing traffic at the network level. Downloads are limited by `max_download_bytes` (512 MB), `fetch_timeout` and `fetch_deadline` (300 s).
+- Call the narrowest method that fits: `convert_local()` for files, `convert_response()` with your own `requests` call for URLs, `convert_stream()` for bytes. `convert()` accepts all of them.
+- Image descriptions, speech transcription and the Azure converters call web services. For local-only use, leave those extras out.
 
-- Navigate to the MarkitForge package:
-
-  ```sh
-  cd packages/markitforge
-  ```
-
-- Install `hatch` in your environment and run tests:
-
-  ```sh
-  pip install hatch  # Other ways of installing hatch: https://hatch.pypa.io/dev/install/
-  hatch shell
-  hatch test
-  ```
-
-- Run pre-commit checks before submitting a PR: `pre-commit run --all-files`
-
-### Security Considerations
-
-MarkitForge performs I/O with the privileges of the current process. Like `open()` or `requests.get()`, it will access resources that the process itself can access.
-
-**Sanitize your inputs:** Do not pass untrusted input directly to MarkitForge. If any part of the input may be controlled by an untrusted user or system, such as in hosted or server-side applications, it must be validated and restricted before calling MarkitForge. Depending on your environment, this may include restricting file paths, limiting URI schemes and network destinations, and blocking access to private, loopback, link-local, or metadata-service addresses.
-
-**Block internal URLs on servers:** `MarkitForge(block_private_networks=True)` (or `MARKITFORGE_BLOCK_PRIVATE_URLS=1`) refuses URLs, including redirect hops, that resolve to private, loopback, link-local or cloud-metadata addresses. It is a resolve-then-connect check, so a hostile DNS server can still race it; for high-risk services also restrict egress at the network level. Downloads are capped by `max_download_bytes` (512 MB), `fetch_timeout` and `fetch_deadline` (300 s total).
-
-**Call only the conversion method you need:** Prefer the narrowest conversion API that fits your use case. MarkitForge's `convert()` method is intentionally permissive and can handle local files, remote URIs, and byte streams. If your application only needs to read local files, call `convert_local()` instead. If you need more control over URI fetching, call `requests.get()` yourself and pass the response object to `convert_response()`. For maximum control, open a stream to the input you want converted and call `convert_stream()`.
-
-Additionally, image captioning, speech transcription, Azure Document Intelligence, and Azure Content Understanding rely on web-hosted services to function. For local-only operations, install only the optional dependencies that you need and want to use.
+Limits, sandboxing and how to report a problem are in [SECURITY.md](SECURITY.md).
 
 ## License and attribution
 

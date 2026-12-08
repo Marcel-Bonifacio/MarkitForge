@@ -446,7 +446,9 @@ def test_iwork_filters_mimetypes_and_zip_requirement() -> None:
 def test_iwork_uses_explicit_filter(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: List[List[str]] = []
 
-    def fake_run(command: List[str], cwd: str, timeout: float, extension: str):
+    def fake_run(
+        command: List[str], cwd: str, timeout: float, extension: str, cancel=None
+    ):
         seen.append(command)
         return 1, b"", b"import failed"
 
@@ -860,11 +862,8 @@ def test_progress_per_unit() -> None:
     assert events.by_stage("slide") == [(1, 3), (2, 3), (3, 3)]
 
     events = _Events()
-    XlsxConverter().convert(
-        open(FILES / "mf_sheets.xlsx", "rb"),
-        StreamInfo(extension=".xlsx"),
-        progress=events,
-    )
+    with open(FILES / "mf_sheets.xlsx", "rb") as fh:
+        XlsxConverter().convert(fh, StreamInfo(extension=".xlsx"), progress=events)
     sheets = events.by_stage("sheet")
     assert sheets and sheets[-1][0] == sheets[-1][1] == len(sheets)
 

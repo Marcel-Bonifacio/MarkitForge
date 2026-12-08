@@ -57,13 +57,11 @@ def is_loopback_url(url: str) -> bool:
 
 def _check_url(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise LLMSettingsError("Please enter the address of the AI service.")
+        raise LLMSettingsError("Enter the address of the service.")
     url = value.strip()
     parsed = urlparse(url)
     if len(url) > 2048 or parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise LLMSettingsError(
-            "The AI service address must start with http:// or https://"
-        )
+        raise LLMSettingsError("The address must start with http:// or https://")
     if parsed.username or parsed.password:
         raise LLMSettingsError(
             "Please don't put a user name or password in the address; "
@@ -90,6 +88,13 @@ class LLMSettings:
         client_factory: Optional[Callable[..., Any]] = None,
     ) -> None:
         cfg = dict(config_llm or {})
+        # The same environment overrides the CLI honours.
+        for key, env in (
+            ("model", "MARKITFORGE_LLM_MODEL"),
+            ("base_url", "MARKITFORGE_LLM_BASE_URL"),
+        ):
+            if os.environ.get(env):
+                cfg[key] = os.environ[env]
         self._lock = threading.Lock()
         self._client_factory = client_factory
         base_url = cfg.get("base_url") if isinstance(cfg.get("base_url"), str) else None
@@ -99,6 +104,10 @@ class LLMSettings:
         self._env_key_urls = {self.base_url, "https://api.openai.com/v1"}
         model = cfg.get("model") if isinstance(cfg.get("model"), str) else None
         self.model = model or DEFAULT_LOCAL_MODEL
+        prompt = cfg.get("prompt")
+        self.prompt: Optional[str] = (
+            prompt if isinstance(prompt, str) and prompt else None
+        )
         self.provider = "local" if is_loopback_url(self.base_url) else "openai"
         env_name = cfg.get("api_key_env")
         self.key_env = (
@@ -158,7 +167,7 @@ class LLMSettings:
     def update(self, body: Dict[str, Any]) -> None:
         provider = body.get("provider", self.provider)
         if provider not in PROVIDERS:
-            raise LLMSettingsError("Unknown AI provider.")
+            raise LLMSettingsError("Unknown provider.")
         base_url = _check_url(body.get("base_url", self.base_url))
         model = _check_model(body.get("model", self.model))
         new_key = body.get("api_key")
@@ -192,7 +201,7 @@ class LLMSettings:
             key = self._effective_key()
         if provider == "openai" and not key:
             raise LLMSettingsError(
-                "Please enter the API key for this AI service in AI options."
+                "Enter the API key under Image and text recognition."
             )
         factory = self._client_factory
         if factory is None:
@@ -200,7 +209,7 @@ class LLMSettings:
                 from openai import OpenAI
             except ImportError:
                 raise LLMSettingsError(
-                    "The AI options need the 'openai' package. Install it with: "
+                    "These options need the 'openai' package. Install it with: "
                     "pip install openai"
                 ) from None
             factory = OpenAI
@@ -247,9 +256,9 @@ class LLMSettings:
             )
         except Exception as exc:  # noqa: BLE001 - reported to the page
             raise LLMSettingsError(
-                self.scrub(
-                    f"Could not reach the AI service: {type(exc).__name__}: {exc}"
-                )[:500]
+                self.scrub(f"Could not reach the service: {type(exc).__name__}: {exc}")[
+                    :500
+                ]
             ) from None
         return {
             "ok": True,

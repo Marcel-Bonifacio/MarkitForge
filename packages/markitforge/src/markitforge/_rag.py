@@ -4,6 +4,7 @@
 
 """Output helpers for retrieval pipelines: chunks, front matter, asset files."""
 
+import functools
 import json
 import math
 import os
@@ -32,15 +33,27 @@ _SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 # ---------------------------------------------------------------- tokens ---
 
 
-def estimate_tokens(text: str) -> int:
-    """Rough token count. Uses tiktoken (cl100k_base) when installed."""
+@functools.lru_cache(maxsize=1)
+def _encoder() -> Any:
+    """The tiktoken cl100k_base encoder, or None (tried once per process)."""
     try:
         import tiktoken  # type: ignore[import-not-found]
 
-        return len(tiktoken.get_encoding("cl100k_base").encode(text))
-    except Exception:
-        # ~4 characters per token for English prose; good enough for sizing.
-        return max(1, math.ceil(len(text) / 4)) if text else 0
+        return tiktoken.get_encoding("cl100k_base")
+    except Exception:  # noqa: BLE001 - not installed, or offline
+        return None
+
+
+def estimate_tokens(text: str) -> int:
+    """Rough token count. Uses tiktoken (cl100k_base) when installed."""
+    encoder = _encoder()
+    if encoder is not None:
+        try:
+            return len(encoder.encode(text))
+        except Exception:  # noqa: BLE001
+            pass
+    # ~4 characters per token for English prose; good enough for sizing.
+    return max(1, math.ceil(len(text) / 4)) if text else 0
 
 
 # ----------------------------------------------------------- front matter ---
@@ -106,6 +119,20 @@ def rewrite_asset_links(markdown: str, mapping: Dict[str, str]) -> str:
     return re.sub(r"(!\[[^\]\n]*\])\(([^)\s]+)(\s+\"[^\"\n]*\")?\)", repl, markdown)
 
 
+def _holds_other_bytes(path: Path, data: Optional[bytes]) -> bool:
+    """True when a different file already sits at ``path`` (never a symlink)."""
+    if path.is_symlink():
+        raise ValueError(f"Refusing to overwrite a symlink: {path}")
+    if not path.exists():
+        return False
+    if not path.is_file():
+        return True
+    try:
+        return path.read_bytes() != data
+    except OSError:
+        return True
+
+
 def save_assets(
     result: "DocumentConverterResult",
     directory: os.PathLike,
@@ -114,8 +141,9 @@ def save_assets(
 ) -> Dict[str, str]:
     """Write asset bytes into ``directory``; return {asset name: link target}.
 
-    Never follows symlinks and never writes outside ``directory``. Existing
-    regular files with the same name are replaced atomically (re-runs).
+    Never follows symlinks and never writes outside ``directory``. An existing
+    file with the same name and the same bytes is replaced (re-runs); one with
+    different bytes is kept and the asset gets a numbered name.
     File extensions follow the asset's media type, not its name; an asset
     whose bytes are not that kind of image, or an SVG, is left out with a
     warning on the result.
@@ -140,7 +168,7 @@ def save_assets(
         name = asset_file_name(asset.name, ext, "asset")
         stem = name[: -len(ext)]
         n = 2
-        while name in used:
+        while name in used or _holds_other_bytes(out_dir / name, asset.data):
             name = f"{stem}-{n}{ext}"
             n += 1
         used.add(name)

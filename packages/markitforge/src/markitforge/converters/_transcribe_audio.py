@@ -32,10 +32,8 @@ def transcribe_audio(
     # Check for installed dependencies
     if _dependency_exc_info is not None:
         raise MissingDependencyException(
-            "Speech transcription requires installing MarkitForge with the "
-            "[audio-transcription] optional dependencies. E.g., "
-            "`pip install 'markitforge[audio-transcription]'` or "
-            "`pip install 'markitforge[all]'`"
+            "Speech transcription needs the [audio-transcription] extra: "
+            "pip install 'markitforge[audio-transcription]'"
         ) from _dependency_exc_info[1].with_traceback(  # type: ignore[union-attr]
             _dependency_exc_info[2]
         )

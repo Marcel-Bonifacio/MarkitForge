@@ -117,6 +117,9 @@ def bind_socket(host: str, port: int) -> socket.socket:
     """Bind a listening socket on ``port``, or on any free port if it is taken."""
     bare = host.strip("[]")
     infos = socket.getaddrinfo(bare, None, type=socket.SOCK_STREAM)
+    # "localhost" resolves to both ::1 and 127.0.0.1; browsers reach either,
+    # but tools often try 127.0.0.1 only, so prefer IPv4 when there is a choice.
+    infos.sort(key=lambda info: info[0] != socket.AF_INET)
     family = infos[0][0] if infos else socket.AF_INET
     last_error: Optional[OSError] = None
     for candidate in (port, 0) if port else (0,):
@@ -156,6 +159,19 @@ def _own_addresses() -> List[str]:
         try:
             for info in socket.getaddrinfo(name, None):
                 ip = info[4][0].split("%", 1)[0]
+                found.add(f"[{ip}]" if ":" in ip else ip)
+        except OSError:
+            continue
+    # The address of the interface that routes out (the LAN IP), which the
+    # host name rarely resolves to. No packet is sent by a UDP connect.
+    for family, probe in (
+        (socket.AF_INET, "10.255.255.255"),
+        (socket.AF_INET6, "2001:db8::1"),
+    ):
+        try:
+            with socket.socket(family, socket.SOCK_DGRAM) as sock:
+                sock.connect((probe, 1))
+                ip = sock.getsockname()[0].split("%", 1)[0]
                 found.add(f"[{ip}]" if ":" in ip else ip)
         except OSError:
             continue

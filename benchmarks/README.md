@@ -1,6 +1,6 @@
 # Quality benchmark
 
-`run_benchmark.py` builds a fixed set of tricky documents from code (no binary
+`run_benchmark.py` builds a fixed set of test documents from code (no binary
 fixtures to go stale), converts them, and scores the Markdown against known
 ground truth. Scores run from 0 to 1.
 

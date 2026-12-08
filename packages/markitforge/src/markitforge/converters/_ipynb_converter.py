@@ -98,6 +98,4 @@ class IpynbConverter(DocumentConverter):
             )
 
         except Exception as e:
-            raise FileConversionException(
-                f"Error converting .ipynb file: {str(e)}"
-            ) from e
+            raise FileConversionException(f"Could not read the notebook: {e}") from e

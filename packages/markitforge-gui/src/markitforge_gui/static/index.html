@@ -25,12 +25,12 @@
     <div class="top-actions">
       <button type="button" id="open-md-btn" class="btn ghost">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M13 3v5h5"/></svg>
-        Open .md file
+        Open
       </button>
       <input type="file" id="open-md-input" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
       <a id="zip-btn" class="btn ghost" href="#" aria-disabled="true" tabindex="-1">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
-        Download all (.zip)
+        Download all
       </a>
       <div class="theme-switch" id="theme-switch" role="radiogroup" aria-label="Color theme">
         <button type="button" role="radio" data-theme-choice="system" aria-checked="true" title="Follow the system setting">
@@ -57,24 +57,24 @@
           <path d="M24 40V23m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <h2 id="dz-title" class="dz-title">Drop files here</h2>
-        <p class="dz-help" id="dz-help">PDF, Word, PowerPoint, Excel, web pages, CSV, EPUB, images, audio and more. Up to <span id="limit-mb">200</span>&nbsp;MB each.</p>
+        <p class="dz-help" id="dz-help">PDF, Word, Excel, PowerPoint, web pages and more. Up to <span id="limit-mb">200</span>&nbsp;MB each.</p>
         <div class="dz-buttons">
           <button type="button" id="choose-btn" class="btn primary" aria-describedby="dz-help">Choose files</button>
           <button type="button" id="folder-btn" class="btn" aria-describedby="dz-folder-help">Choose folder</button>
         </div>
-        <p class="dz-help" id="dz-folder-help">A folder is converted file by file (up to <span id="folder-limit">500</span> files, hidden files skipped).</p>
+        <p class="dz-help" id="dz-folder-help">Folders: up to <span id="folder-limit">500</span> files, hidden files skipped.</p>
         <input type="file" id="file-input" multiple hidden>
         <input type="file" id="folder-input" webkitdirectory multiple hidden>
       </section>
 
       <form id="url-form" class="url-form" novalidate>
-        <label for="url-input" class="label">Or convert a web page</label>
+        <label for="url-input" class="label">Web page</label>
         <div class="url-row">
           <input id="url-input" name="url" type="url" inputmode="url" autocomplete="url" spellcheck="false"
-                 placeholder="https://… (article, Wikipedia, YouTube)" aria-describedby="url-help">
+                 placeholder="https://" aria-describedby="url-help">
           <button class="btn" type="submit">Convert</button>
         </div>
-        <p id="url-help" class="help">Paste a link to a web page or video. MarkitForge downloads it and converts it.</p>
+        <p id="url-help" class="help">An article, a Wikipedia page or a YouTube video.</p>
       </form>
 
       <details class="options" id="options">
@@ -83,75 +83,75 @@
           Options
         </summary>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-page-markers"> Mark where each page starts</label>
-          <p class="help">Adds a small marker before every page, slide or sheet.</p>
+          <label class="check"><input type="checkbox" id="opt-page-markers"> Page markers</label>
+          <p class="help">A line before every page, slide or sheet.</p>
         </div>
         <div class="option">
           <label class="label" for="opt-table-format">Tables</label>
           <select id="opt-table-format" aria-describedby="help-table-format">
-            <option value="markdown">Simple Markdown tables</option>
-            <option value="html">Keep complex tables (HTML)</option>
-            <option value="auto">Choose automatically</option>
+            <option value="markdown">Markdown</option>
+            <option value="html">HTML</option>
+            <option value="auto">HTML only for merged cells</option>
           </select>
-          <p class="help" id="help-table-format">HTML keeps merged cells but is harder to read as plain text.</p>
+          <p class="help" id="help-table-format">HTML keeps merged cells; Markdown is easier to read.</p>
         </div>
         <div class="option">
-          <label class="label" for="opt-pdf-backend">PDF reading engine</label>
+          <label class="label" for="opt-pdf-backend">PDF engine</label>
           <select id="opt-pdf-backend" aria-describedby="help-pdf-backend">
-            <option value="auto">Automatic (recommended)</option>
-            <option value="pdfplumber">pdfplumber: good with tables</option>
-            <option value="pdfminer">pdfminer: fast, plain text</option>
-            <option value="docling">Docling: best layout (extra install)</option>
+            <option value="auto">Automatic</option>
+            <option value="pdfplumber">pdfplumber</option>
+            <option value="pdfminer">pdfminer, plain text</option>
+            <option value="docling">Docling, needs install</option>
           </select>
-          <p class="help" id="help-pdf-backend">Only used for PDF files.</p>
+          <p class="help" id="help-pdf-backend">PDF files only.</p>
         </div>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-hidden-sheets"> Include hidden spreadsheet sheets</label>
+          <label class="check"><input type="checkbox" id="opt-hidden-sheets"> Include hidden sheets</label>
           <p class="help">Excel files only.</p>
         </div>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-headers-footers"> Include page headers and footers</label>
-          <p class="help">Word documents only.</p>
+          <label class="check"><input type="checkbox" id="opt-headers-footers"> Include headers and footers</label>
+          <p class="help">Word files only.</p>
         </div>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-keep-images"> Keep pictures inside the Markdown</label>
-          <p class="help">Embeds images directly in the text. Files get much larger.</p>
+          <label class="check"><input type="checkbox" id="opt-keep-images"> Embed images</label>
+          <p class="help">Puts pictures inside the Markdown. Files get much larger.</p>
         </div>
-        <p class="help options-note">Options apply to the next files you convert.</p>
+        <p class="help options-note">Applies to files you convert from now on.</p>
       </details>
 
       <details class="options" id="ai-options">
         <summary>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
-          AI options
+          Image and text recognition
         </summary>
         <p class="help ai-note" id="ai-privacy" role="note"></p>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-ocr"> Read scanned pages (OCR)</label>
-          <p class="help">Turns pages that are only a picture of text into text.</p>
-          <label class="label sub-label" for="opt-ocr-engine">Read them with</label>
+          <label class="check"><input type="checkbox" id="opt-ocr"> Read scanned pages</label>
+          <p class="help">Turns pictures of text into text.</p>
+          <label class="label sub-label" for="opt-ocr-engine">Using</label>
           <select id="opt-ocr-engine">
             <option value="auto">Automatic</option>
-            <option value="tesseract">Tesseract (on this computer)</option>
-            <option value="llm">The AI model below</option>
+            <option value="tesseract">Tesseract, on this computer</option>
+            <option value="llm">The model below</option>
           </select>
         </div>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-describe-images"> Describe images</label>
-          <p class="help">Adds a short description of each picture.</p>
+          <label class="check"><input type="checkbox" id="opt-describe-images"> Describe pictures</label>
+          <p class="help">A short description under each picture.</p>
         </div>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-formulas"> Turn formulas into LaTeX</label>
-          <p class="help">Math in PDFs becomes LaTeX you can edit.</p>
+          <label class="check"><input type="checkbox" id="opt-formulas"> Formulas as LaTeX</label>
+          <p class="help">PDF files only.</p>
         </div>
         <div class="option">
-          <label class="check"><input type="checkbox" id="opt-extract-images"> Save images</label>
-          <p class="help">Keeps the pictures as files. The .zip download puts them next to the .md file. Does not use AI.</p>
+          <label class="check"><input type="checkbox" id="opt-extract-images"> Save pictures as files</label>
+          <p class="help">Included in the .zip download. No model needed.</p>
         </div>
         <fieldset class="option provider">
-          <legend class="label">AI provider</legend>
-          <label class="check"><input type="radio" name="llm-provider" id="llm-local" value="local"> Local (Ollama)</label>
-          <label class="check"><input type="radio" name="llm-provider" id="llm-openai" value="openai"> OpenAI-compatible service</label>
+          <legend class="label">Model</legend>
+          <label class="check"><input type="radio" name="llm-provider" id="llm-local" value="local"> On this computer (Ollama)</label>
+          <label class="check"><input type="radio" name="llm-provider" id="llm-openai" value="openai"> Online service</label>
           <label class="label sub-label" for="llm-base-url">Address</label>
           <input type="url" id="llm-base-url" spellcheck="false" autocomplete="off" placeholder="http://localhost:11434/v1">
           <label class="label sub-label" for="llm-model">Model</label>
@@ -160,14 +160,14 @@
           <div id="llm-key-row" hidden>
             <label class="label sub-label" for="llm-key">API key</label>
             <input type="password" id="llm-key" spellcheck="false" autocomplete="off" aria-describedby="llm-key-help">
-            <p class="help" id="llm-key-help">Kept in memory only while MarkitForge runs. Never saved to disk.</p>
+            <p class="help" id="llm-key-help">Kept in memory only. Never written to disk.</p>
             <p class="key-state" id="llm-key-state"></p>
             <button type="button" id="llm-forget-key" class="btn small" hidden>Forget key</button>
           </div>
-          <p class="help" id="llm-install" hidden>The AI options need the <code>openai</code> package: <code>pip install openai</code></p>
+          <p class="help" id="llm-install" hidden>These options need the <code>openai</code> package: <code>pip install openai</code></p>
           <div class="ai-buttons">
-            <button type="button" id="llm-save" class="btn small">Save settings</button>
-            <button type="button" id="llm-test" class="btn small">Test connection</button>
+            <button type="button" id="llm-save" class="btn small">Save</button>
+            <button type="button" id="llm-test" class="btn small">Test</button>
           </div>
           <p class="help" id="llm-status" role="status"></p>
         </fieldset>
@@ -175,27 +175,27 @@
 
       <section class="files" aria-labelledby="files-title">
         <div class="files-head">
-          <h2 id="files-title">Your files</h2>
+          <h2 id="files-title">Files</h2>
           <div class="files-actions">
             <button type="button" id="clear-btn" class="btn small ghost" hidden>Clear list</button>
             <button type="button" id="clear-history-btn" class="btn small ghost" hidden>Clear history</button>
           </div>
         </div>
         <ul id="file-list" class="file-list"></ul>
-        <p id="files-empty" class="muted small-text">Converted files will show up here.</p>
+        <p id="files-empty" class="muted small-text">Nothing converted yet.</p>
       </section>
     </aside>
 
     <section id="viewer" class="viewer" tabindex="-1" aria-label="Result">
       <div id="viewer-empty" class="viewer-empty">
         <div class="empty-card">
-          <h1>Convert anything to Markdown</h1>
+          <h1>Files to Markdown.</h1>
+          <p class="lede">Drop a document anywhere in this window.</p>
           <ol class="steps">
-            <li><strong>Add a file</strong> by dropping it anywhere in this window, or with <em>Choose files</em>.</li>
-            <li><strong>Look at the result</strong>: a nicely formatted preview, the raw Markdown, and document details.</li>
-            <li><strong>Save it</strong> with <em>Download .md</em>, or copy it to paste somewhere else.</li>
+            <li><strong>Add a file</strong>, or paste a link.</li>
+            <li><strong>Check the result</strong> as a preview, as Markdown, or beside the original.</li>
+            <li><strong>Download</strong> the .md file, or copy the text.</li>
           </ol>
-          <p class="muted">Everything happens on this computer. Your files are not uploaded to the internet, unless you turn on an AI option that uses an online service.</p>
         </div>
       </div>
 
@@ -226,7 +226,7 @@
           <div class="actions">
             <button type="button" id="split-btn" class="btn split-toggle" aria-pressed="false">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4zM12 5v14"/></svg>
-              Side by side
+              Compare
             </button>
             <button type="button" id="copy-btn" class="btn">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>
@@ -234,7 +234,7 @@
             </button>
             <a id="download-btn" class="btn primary" href="#">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
-              <span id="download-label">Download .md</span>
+              <span id="download-label">Download</span>
             </a>
           </div>
         </div>
@@ -262,7 +262,7 @@
           </div>
           <div role="tabpanel" id="panel-markdown" aria-labelledby="tab-markdown" hidden>
             <div class="editor-bar">
-              <p id="editor-note" class="help">You can edit the Markdown here. Copy and Download use your edited text.</p>
+              <p id="editor-note" class="help">Edits here are what Copy and Download use.</p>
               <p id="save-state" class="save-state" role="status"></p>
             </div>
             <div class="code">
@@ -273,33 +273,33 @@
           <div role="tabpanel" id="panel-details" aria-labelledby="tab-details" tabindex="0" hidden>
             <div class="details">
               <section id="warnings-section" class="warnings" hidden aria-labelledby="warnings-title">
-                <h3 id="warnings-title">Things to check</h3>
+                <h3 id="warnings-title">Check these</h3>
                 <ul id="warnings-list"></ul>
               </section>
 
               <section id="pages-section" aria-labelledby="pages-title" hidden>
                 <h3 id="pages-title">Pages</h3>
                 <form id="range-form" class="range-form">
-                  <label for="range-input" class="label">Show only these pages</label>
+                  <label for="range-input" class="label">Only these pages</label>
                   <div class="url-row">
                     <input id="range-input" type="text" inputmode="numeric" placeholder="e.g. 1-3, 5, 8-" aria-describedby="range-help" spellcheck="false">
                     <button type="submit" class="btn">Show</button>
                   </div>
-                  <p id="range-help" class="help">Preview, Markdown, Copy and Download then use just those pages.</p>
+                  <p id="range-help" class="help">Preview, Markdown, Copy and Download then use only these.</p>
                   <p id="range-error" class="field-error" role="alert" hidden></p>
                 </form>
-                <p id="range-edited" class="help" hidden>Page selection is off because the Markdown was edited.</p>
+                <p id="range-edited" class="help" hidden>Not available after the Markdown was edited.</p>
                 <ul id="pages-list" class="pages-list"></ul>
               </section>
 
               <section aria-labelledby="meta-title">
-                <h3 id="meta-title">Document information</h3>
+                <h3 id="meta-title">Details</h3>
                 <table class="kv" id="meta-table"><tbody></tbody></table>
-                <p id="meta-empty" class="muted" hidden>No extra information was found in this file.</p>
+                <p id="meta-empty" class="muted" hidden>None found.</p>
               </section>
 
               <section id="assets-section" aria-labelledby="assets-title" hidden>
-                <h3 id="assets-title">Embedded items</h3>
+                <h3 id="assets-title">Pictures and attachments</h3>
                 <div class="table-wrap">
                   <table class="grid" id="assets-table">
                     <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Size</th><th scope="col">Page</th><th scope="col">Description</th></tr></thead>
@@ -320,7 +320,7 @@
   <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog">
       <h2 id="confirm-title">Clear the history?</h2>
-      <p id="confirm-text">This deletes every saved result from this computer. Files that are still converting are not affected. This cannot be undone.</p>
+      <p id="confirm-text">Every saved result on this computer is deleted. Files still converting are not affected. This cannot be undone.</p>
       <div class="dialog-buttons">
         <button type="submit" value="cancel" class="btn" autofocus>Cancel</button>
         <button type="submit" value="confirm" class="btn danger">Clear history</button>

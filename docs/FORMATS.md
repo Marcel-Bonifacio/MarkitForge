@@ -4,12 +4,12 @@ Generated from `markitforge/_formats.py` by `scripts/gen_formats_doc.py`. Run `m
 
 | Format | Extensions | Install | Needs | Notes |
 |---|---|---|---|---|
-| PDF | `.pdf` | `markitforge[pdf]` |  | Tables, headings, page markers. --pdf-backend docling for hard layouts. |
+| PDF | `.pdf` | `markitforge[pdf]` |  | Tables, headings, page markers. `--pdf-backend docling` for complex layouts. |
 | Word | `.docx` | `markitforge[docx]` |  | Math to LaTeX, headers/footers, page markers. |
 | PowerPoint | `.pptx` | `markitforge[pptx]` |  | Per-slide sections, notes, charts, tables. |
 | Excel | `.xlsx` | `markitforge[xlsx]` |  | Per-sheet sections; hidden sheets skipped by default. |
 | Excel 97-2003 | `.xls` | `markitforge[xls]` |  |  |
-| Legacy & OpenDocument | `.doc` `.rtf` `.odt` `.ott` `.fodt` `.wpd` `.ppt` `.pps` `.odp` `.ods` `.xlsb` | `markitforge[docx]` | soffice | Converted through LibreOffice (must be installed), sandboxed. |
+| Legacy & OpenDocument | `.doc` `.rtf` `.odt` `.ott` `.fodt` `.wpd` `.ppt` `.pps` `.odp` `.ods` `.xlsb` | `markitforge[docx]` | soffice | Converted by LibreOffice (install it separately), sandboxed. |
 | Apple iWork | `.pages` `.numbers` `.key` | `markitforge[docx]` | soffice | Through LibreOffice; falls back to the file's built-in preview. |
 | Outlook message | `.msg` | `markitforge[outlook]` |  |  |
 | Email | `.eml` | core |  | Headers, body and attachment list; convert_attachments=True converts them too. |

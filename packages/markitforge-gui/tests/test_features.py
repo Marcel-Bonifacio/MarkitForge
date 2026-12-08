@@ -92,8 +92,14 @@ def test_token_required_on_every_endpoint() -> None:
         item = wait_job(good, good.get("/api/jobs/x")).json()  # 404 -> response
         assert "error" in item
         rid = upload(good, "a.txt", data=b"x").json()["id"]
+    real = app.state.token
+    # Same length, last character changed. Pick a character that differs from
+    # the real one: a random token ends in "A" one time in sixteen, and
+    # ``real[:-1] + "A"`` would then be the correct token.
+    near_miss = real[:-1] + ("B" if real[-1] == "A" else "A")
+    assert near_miss != real
     with TestClient(app, base_url="http://127.0.0.1") as bare:
-        for token in (None, "wrong", app.state.token[:-1] + "A"):
+        for token in (None, "wrong", near_miss):
             headers = dict(HEADERS)
             if token is not None:
                 headers[TOKEN_HEADER] = token

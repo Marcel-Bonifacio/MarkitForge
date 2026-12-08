@@ -159,11 +159,18 @@ class JobManager:
         job.finished = time.time()
 
     def _run(self, job: Job, work: Callable[[Job], Dict[str, Any]]) -> None:
-        if job.cancel_event.is_set():
+        with self._lock:
+            # Under the lock, so cancel() cannot mark the job cancelled between
+            # this check and the switch to "running" (and get flipped back).
+            if job.cancel_event.is_set():
+                self._finish(job, "cancelled")
+                cancelled = True
+            else:
+                job.status = "running"
+                cancelled = False
+        if cancelled:
             self._run_cleanup(job)
-            self._finish(job, "cancelled")
             return
-        job.status = "running"
         job.progress = {
             "stage": "start",
             "current": 0,
@@ -216,14 +223,14 @@ class JobManager:
     def cancel(self, job_id: str) -> Optional[Job]:
         with self._lock:
             job = self._jobs.get(job_id)
-        if job is None:
-            return None
-        if job.status in FINISHED:
-            return job
-        job.cancel_event.set()
-        if job.status == "queued":
-            # The worker will clean up the temp file when it reaches the job.
-            self._finish(job, "cancelled")
+            if job is None:
+                return None
+            if job.status in FINISHED:
+                return job
+            job.cancel_event.set()
+            if job.status == "queued":
+                # The worker will clean up the temp file when it reaches the job.
+                self._finish(job, "cancelled")
         return job
 
     def forget(self, job_id: str) -> None:
@@ -247,7 +254,7 @@ class JobManager:
         with self._lock:
             return len(self._jobs)
 
-    def shutdown(self) -> None:
+    def shutdown(self, grace: float = 5.0) -> None:
         with self._lock:
             self._closed = True
             jobs = list(self._jobs.values())
@@ -264,3 +271,8 @@ class JobManager:
                 self._finish(item[0], "cancelled")
         for _ in self._threads:
             self._queue.put(None)
+        # Give running jobs a moment to notice the cancel and clean up their
+        # temp files; the threads are daemons, so this never blocks exit for long.
+        deadline = time.monotonic() + grace
+        for thread in self._threads:
+            thread.join(timeout=max(0.0, deadline - time.monotonic()))

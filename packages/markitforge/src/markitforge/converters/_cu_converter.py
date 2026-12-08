@@ -472,9 +472,8 @@ class ContentUnderstandingConverter(DocumentConverter):
         # Raise if dependencies are missing
         if _dependency_exc_info is not None:
             raise MissingDependencyException(
-                "ContentUnderstandingConverter requires the optional dependency "
-                "[az-content-understanding] (or [all]) to be installed. "
-                "E.g., `pip install 'markitforge[az-content-understanding]'`"
+                "Content Understanding needs the [az-content-understanding] extra: "
+                "pip install 'markitforge[az-content-understanding]'"
             ) from _dependency_exc_info[1].with_traceback(  # type: ignore[union-attr]
                 _dependency_exc_info[2]
             )

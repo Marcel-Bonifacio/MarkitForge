@@ -1,16 +1,16 @@
 # MarkitForge
 
 > [!TIP]
-> MarkitForge is a Python package and command-line utility for converting various files to Markdown (e.g., for indexing, text analysis, etc).
+> MarkitForge is a Python package and command-line tool that converts files to Markdown, for example for indexing or text analysis.
 >
-> For more information, and full documentation, see the project [README.md](https://github.com/Marcel-Bonifacio/MarkitForge) on GitHub. MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/markitdown).
+> Full documentation: the project [README.md](https://github.com/Marcel-Bonifacio/MarkitForge) on GitHub. MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/markitdown).
 
 > [!IMPORTANT]
 > MarkitForge performs I/O with the privileges of the current process. Like open() or requests.get(), it will access resources that the process itself can access. Sanitize your inputs in untrusted environments, and call the narrowest `convert_*` function needed for your use case (e.g., `convert_stream()`, or `convert_local()`). See the [Security Considerations](https://github.com/Marcel-Bonifacio/MarkitForge#security-considerations) section of the documentation for more information.
 
 ## Installation
 
-Not on PyPI yet (don't `pip install markitforge` from PyPI: the name is unclaimed). From source:
+Not on PyPI yet; the name is unclaimed, so do not `pip install markitforge`. From source:
 
 ```bash
 git clone https://github.com/Marcel-Bonifacio/MarkitForge.git
@@ -35,10 +35,6 @@ md = MarkitForge()
 result = md.convert("test.xlsx")
 print(result.markdown)
 ```
-
-### More Information
-
-For more information, and full documentation, see the project [README.md](https://github.com/Marcel-Bonifacio/MarkitForge) on GitHub. MarkitForge is a fork of [microsoft/markitdown](https://github.com/microsoft/markitdown).
 
 ## Trademarks
 

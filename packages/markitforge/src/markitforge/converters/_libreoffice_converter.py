@@ -30,6 +30,7 @@ converted through the parent MarkitForge instead, with a warning saying the
 text comes from a preview.
 """
 
+import atexit
 import functools
 import io
 import logging
@@ -39,6 +40,9 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import weakref
 import zipfile
 from pathlib import Path
 from typing import Any, BinaryIO, Dict, List, Optional, Tuple
@@ -331,9 +335,29 @@ def _soffice_args(
     ]
 
 
+_LIVE: "weakref.WeakSet[subprocess.Popen[bytes]]" = weakref.WeakSet()
+_LIVE_LOCK = threading.Lock()
+
+
+def kill_all() -> None:
+    """Kill every soffice this process started (called at exit and on Ctrl+C)."""
+    with _LIVE_LOCK:
+        procs = list(_LIVE)
+    for process in procs:
+        _kill(process)
+
+
+atexit.register(kill_all)
+
+
 def _run(
-    command: List[str], cwd: str, timeout: float, extension: str
+    command: List[str],
+    cwd: str,
+    timeout: float,
+    extension: str,
+    cancel_event: Any = None,
 ) -> Tuple[int, bytes, bytes]:
+    """Run soffice; kill it on timeout or when ``cancel_event`` is set."""
     # A new session puts soffice (which the sandbox wrappers exec in place)
     # and anything it spawns in one process group, killed as a whole.
     process = subprocess.Popen(
@@ -344,16 +368,45 @@ def _run(
         cwd=cwd,
         start_new_session=(os.name == "posix"),
     )
+    with _LIVE_LOCK:
+        _LIVE.add(process)
+    output: Dict[str, bytes] = {}
+
+    def pump() -> None:
+        output["stdout"], output["stderr"] = process.communicate()
+
+    reader = threading.Thread(target=pump, name="markitforge-soffice", daemon=True)
+    reader.start()
+    deadline = time.monotonic() + timeout
+    cancelled = timed_out = False
     try:
-        stdout, stderr = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
+        while reader.is_alive():
+            reader.join(0.2)
+            if cancel_event is not None and cancel_event.is_set():
+                cancelled = True
+                break
+            if time.monotonic() > deadline:
+                timed_out = True
+                break
+        if reader.is_alive():
+            _kill(process)
+            reader.join()
+        else:
+            timed_out = False
+    except BaseException:
         _kill(process)
-        process.communicate()
+        raise
+    finally:
+        with _LIVE_LOCK:
+            _LIVE.discard(process)
+    if cancelled:
+        raise ConversionCancelled()
+    if timed_out:
         raise FileConversionException(
             f"LibreOffice did not finish converting the {extension} file "
             f"within {timeout:g} seconds (set libreoffice_timeout to allow more)."
         )
-    return process.returncode, stdout, stderr
+    return process.returncode, output.get("stdout", b""), output.get("stderr", b"")
 
 
 def _probe(soffice: str, prefix: List[str]) -> bool:
@@ -476,8 +529,9 @@ class LibreOfficeConverter(DocumentConverter):
             )
 
             sandbox = [] if _SANDBOX_WORKS.get(soffice) is False else _sandbox_prefix()
+            cancel = kwargs.get("cancel_event")
             returncode, stdout, stderr = _run(
-                sandbox + [soffice] + args, tmp, timeout, extension
+                sandbox + [soffice] + args, tmp, timeout, extension, cancel
             )
             if sandbox and output.is_file():
                 _SANDBOX_WORKS[soffice] = True
@@ -488,7 +542,7 @@ class LibreOfficeConverter(DocumentConverter):
                     sandbox[0],
                 )
                 returncode, stdout, stderr = _run(
-                    [soffice] + args, tmp, timeout, extension
+                    [soffice] + args, tmp, timeout, extension, cancel
                 )
 
             if not output.is_file():

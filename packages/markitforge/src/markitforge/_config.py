@@ -38,8 +38,8 @@ from typing import Any, Dict, Optional
 
 if sys.version_info >= (3, 11):
     import tomllib
-else:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
+else:  # pragma: no cover - Python 3.10: the same parser, as a backport
+    import tomli as tomllib
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,7 @@ LIMIT_KEYS = {
 # Limits that belong to the MarkitForge(...) constructor (fetching).
 INSTANCE_LIMIT_KEYS = {
     "max_download_bytes",
+    "fetch_timeout",
     "fetch_deadline",
     "max_redirects",
     "block_private_networks",
@@ -143,11 +144,8 @@ def load_config(path: Optional[os.PathLike] = None) -> Config:
         if explicit:
             raise ValueError(f"Config file not found: {p}")
         return Config(path=None)
-    if tomllib is None:  # pragma: no cover - Python 3.10
-        logger.warning("Config files need Python 3.11+ (tomllib); ignoring %s", p)
-        return Config(path=None)
     try:
-        data = tomllib.loads(p.read_text(encoding="utf-8"))
+        data = tomllib.loads(p.read_text(encoding="utf-8-sig"))
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ValueError(f"Could not read config file {p}: {exc}") from exc
 

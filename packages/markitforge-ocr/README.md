@@ -2,21 +2,19 @@
 
 > Part of [MarkitForge](https://github.com/Marcel-Bonifacio/MarkitForge), a fork of [MarkItDown](https://github.com/microsoft/markitdown) (MIT, Copyright (c) Microsoft Corporation). This package is derived from the MarkItDown OCR plugin; see `LICENSE`, `LICENSE-APACHE` and `NOTICE`.
 
-LLM Vision plugin for MarkitForge that extracts text from images embedded in PDF, DOCX, PPTX, and XLSX files.
+A MarkitForge plugin that reads text out of images in PDF, DOCX, PPTX and XLSX files with a vision LLM.
 
-Uses the same `llm_client` / `llm_model` pattern that MarkitForge already supports for image descriptions — no new ML libraries or binary dependencies required.
+It uses the same `llm_client` / `llm_model` as image descriptions and adds no ML libraries or binaries.
 
-## Features
+## What it does
 
-- **Enhanced PDF Converter**: Extracts text from images within PDFs, with full-page OCR fallback for scanned documents
-- **Enhanced DOCX Converter**: OCR for images in Word documents
-- **Enhanced PPTX Converter**: OCR for images in PowerPoint presentations
-- **Enhanced XLSX Converter**: OCR for images in Excel spreadsheets
-- **Context Preservation**: Maintains document structure and flow when inserting extracted text
+- OCR for images in PDF, Word, PowerPoint and Excel files.
+- Full-page OCR for scanned PDF pages.
+- Recognised text is inserted where the image was, so the surrounding structure is kept.
 
 ## Installation
 
-Requires `markitforge>=0.1.8,<0.2.0`, which provides the Office image-rendering hooks used by this plugin. Installing the plugin automatically resolves a compatible core version.
+Needs the `markitforge` core from the same checkout (it provides the Office image hooks).
 
 ```bash
 pip install -e packages/markitforge -e packages/markitforge-ocr  # from the repo checkout; not on PyPI yet
@@ -51,14 +49,14 @@ md = MarkitForge(
 )
 
 result = md.convert("document_with_images.pdf")
-print(result.text_content)
+print(result.markdown)
 ```
 
-If no `llm_client` is provided the plugin still loads, but OCR is silently skipped — falling back to the standard built-in converter.
+Without `llm_client` the plugin loads but does nothing; the built-in converter runs instead.
 
 ### Custom Prompt
 
-Override the default extraction prompt for specialized documents:
+To change the OCR prompt:
 
 ```python
 md = MarkitForge(
@@ -69,9 +67,9 @@ md = MarkitForge(
 )
 ```
 
-### Any OpenAI-Compatible Client
+### Other clients
 
-Works with any client that follows the OpenAI API:
+Any client with the OpenAI API shape works, for example Azure OpenAI:
 
 ```python
 from openai import AzureOpenAI
@@ -94,7 +92,7 @@ When `MarkitForge(enable_plugins=True, llm_client=..., llm_model=...)` is called
 1. MarkitForge discovers the plugin via the `markitforge.plugin` entry point group
 2. It calls `register_converters()`, forwarding all kwargs including `llm_client` and `llm_model`
 3. The plugin creates an `LLMVisionOCRService` from those kwargs
-4. Four OCR-enhanced converters are registered at **priority -1.0** — before the built-in converters at priority 0.0
+4. Four OCR converters are registered at priority -1.0, ahead of the built-in converters at 0.0.
 
 When a file is converted:
 
@@ -111,8 +109,8 @@ The DOCX, PPTX, and XLSX converters subclass their core counterparts and overrid
 ### PDF
 
 - Embedded images are extracted by position (via `page.images` / page XObjects) and OCR'd inline, interleaved with the surrounding text in vertical reading order.
-- **Scanned PDFs** (pages with no extractable text) are detected automatically: each page is rendered at 300 DPI and sent to the LLM as a full-page image.
-- **Malformed PDFs** that pdfplumber/pdfminer cannot open (e.g. truncated EOF) are retried with PDFium page rendering (pypdfium2), so content is still recovered.
+- Pages with no text layer are rendered at 300 DPI and sent to the LLM whole.
+- PDFs that pdfplumber/pdfminer cannot open (for example a truncated EOF) are retried through pypdfium2 page rendering.
 
 ### DOCX
 
@@ -124,7 +122,7 @@ The DOCX, PPTX, and XLSX converters subclass their core counterparts and overrid
 
 - Picture shapes, placeholder shapes with images, and images inside groups are all supported.
 - Inherits core shape ordering, native text, tables, charts, and speaker notes.
-- Slide content now uses the core converter's real line breaks rather than the old plugin's literal `\n` text, and inherits its empty-title and empty-notes handling.
+- Slide text uses the core converter's line breaks and its handling of empty titles and notes.
 - If an `llm_client` is configured, the LLM is asked for a description first; OCR is used as the fallback when no description is returned.
 
 ### XLSX
@@ -175,7 +173,7 @@ markitforge --list-plugins   # should show: ocr
 
 ### API errors
 
-The plugin propagates LLM API errors as warnings and continues conversion. Check your API key, quota, and that the chosen model supports vision inputs.
+LLM API errors become warnings and the conversion continues. Check the API key, the quota, and that the model accepts images.
 
 For Office OCR, a service-reported error emits a warning and retains native image rendering. Exceptions raised by custom OCR services propagate from direct converter calls; `MarkitForge` can retry another applicable converter through its normal fallback behavior.
 
@@ -198,7 +196,7 @@ pip install -e 'packages/markitforge[docx,pptx,xlsx]' -e packages/markitforge-oc
 
 ## Contributing
 
-Contributions are welcome! See the [MarkitForge repository](https://github.com/Marcel-Bonifacio/MarkitForge) for guidelines.
+See the [MarkitForge repository](https://github.com/Marcel-Bonifacio/MarkitForge) for how to contribute.
 
 ## License
 
@@ -206,9 +204,4 @@ MIT AND Apache-2.0: the parts derived from MarkItDown are MIT (see [LICENSE](LIC
 
 ## Changelog
 
-### 0.1.0 (Initial Release)
-
-- LLM Vision OCR for PDF, DOCX, PPTX, XLSX
-- Full-page OCR fallback for scanned PDFs
-- Context-aware inline text insertion
-- Priority-based converter replacement (no code changes required)
+See the root [CHANGELOG.md](../../CHANGELOG.md).

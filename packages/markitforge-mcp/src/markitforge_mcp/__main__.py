@@ -12,6 +12,7 @@ import os
 import re
 import stat
 import sys
+import tempfile
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, List, Optional
@@ -103,18 +104,56 @@ def _output_dir() -> Path:
 def _write_new_file(directory: Path, name: str, text: str) -> Path:
     """Create a new file without following symlinks or overwriting anything."""
     stem, suffix = os.path.splitext(name)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    candidates = (
+        directory / (name if n == 1 else f"{stem}-{n}{suffix}") for n in range(1, 1000)
+    )
     data = text.encode("utf-8")
-    for n in range(1, 1000):
-        candidate = directory / (name if n == 1 else f"{stem}-{n}{suffix}")
-        try:
-            fd = os.open(candidate, flags, 0o600)
-        except FileExistsError:
-            continue
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is not None:
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow
+        for candidate in candidates:
+            try:
+                fd = os.open(candidate, flags, 0o600)
+            except FileExistsError:
+                continue
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+            return candidate
+        raise ToolError("Could not pick a free output file name.")
+
+    # No O_NOFOLLOW (Windows): opening a name can follow a planted symlink.
+    # Write a fresh, randomly named file instead and hard-link it into place:
+    # os.link fails on any existing entry (link or not) and never follows it.
+    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".markitforge-", suffix=".tmp")
+    try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
-        return candidate
-    raise ToolError("Could not pick a free output file name.")
+        for candidate in candidates:
+            try:
+                _place_without_replacing(tmp, candidate)
+            except FileExistsError:
+                continue
+            return candidate
+        raise ToolError("Could not pick a free output file name.")
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def _place_without_replacing(src: str, dst: Path) -> None:
+    """Give ``src`` the name ``dst``; FileExistsError if ``dst`` exists.
+
+    A hard link refuses any existing entry. Drives without hard links (FAT,
+    some network shares) fall back to os.rename, which on Windows also
+    refuses to replace an existing entry; elsewhere the error is raised.
+    """
+    try:
+        os.link(src, dst)
+    except FileExistsError:
+        raise
+    except OSError:
+        if os.name != "nt":
+            raise
+        os.rename(src, dst)
 
 
 def _safe_name(name: str) -> str:
@@ -153,8 +192,30 @@ def _convert_sync(uri: str, **options: Any):
     if _block_private_urls:
         instance["block_private_networks"] = True
     converter = MarkitForge(enable_plugins=check_plugins_enabled(), **instance)
+    kwargs = {**config.conversion_kwargs(), **options}
+    needs_llm = (
+        kwargs.get("describe_images")
+        or kwargs.get("transcribe_formulas")
+        or (
+            kwargs.get("ocr_scanned_pages")
+            and kwargs.get("ocr_engine", "auto") != "tesseract"
+        )
+    )
+    if needs_llm and config.llm.get("model"):
+        # Only when a feature needs it: a client makes converters send images out.
+        try:
+            client = config.llm_client()
+        except Exception as exc:  # noqa: BLE001 - openai.OpenAIError and friends
+            raise ToolError(
+                f"The [llm] settings in the config file are unusable: {exc}"
+            ) from exc
+        if client is not None:
+            kwargs["llm_client"] = client
+            kwargs["llm_model"] = config.llm["model"]
+            if config.llm.get("prompt"):
+                kwargs.setdefault("llm_prompt", config.llm["prompt"])
     try:
-        return converter.convert_uri(uri, **{**config.limits, **options})
+        return converter.convert_uri(uri, **kwargs)
 
     # SDK 2.x only exposes ToolError messages.
     except UnsupportedFormatException as exc:
@@ -187,13 +248,15 @@ async def _convert(uri: str, **options: Any):
     return await asyncio.to_thread(_convert_sync, uri, **options)
 
 
-def _apply_pages(result: Any, pages: Optional[str]) -> str:
+def _apply_pages(result: Any, pages: Optional[str], markers: bool = False) -> str:
     if not pages:
         return result.markdown
     if len(pages) > 1000:
         raise ToolError("pages: range is too long.")
+    # The config file's default applies to the selection as it did to the whole.
+    markers = markers or bool(_config().defaults.get("page_markers"))
     try:
-        return result.select_pages(pages)
+        return result.select_pages(pages, markers=markers)
     except ValueError as exc:
         raise ToolError(f"pages: {exc}") from exc
 
@@ -213,7 +276,7 @@ async def convert_to_markdown(
     page_markers: bool = False,
     max_chars: Optional[int] = None,
 ) -> str:
-    """Convert a resource described by an http:, https:, file: or data: URI to markdown.
+    """Convert a resource described by an http:, https:, file: or data: URI to Markdown.
 
     pages: only return these pages/slides/sheets, e.g. "1-3,7" (PDF, PPTX, XLSX, DOCX).
     page_markers: put <!-- page N --> between pages.
@@ -222,7 +285,7 @@ async def convert_to_markdown(
     """
     options = {"page_markers": True} if page_markers else {}
     result = await _convert(uri, **options)
-    text = _apply_pages(result, pages)
+    text = _apply_pages(result, pages, page_markers)
     if max_chars is not None and max_chars > 0 and len(text) > max_chars:
         cut = len(text) - max_chars
         text = (
@@ -247,7 +310,7 @@ async def convert_to_file(
     """
     options = {"page_markers": True} if page_markers else {}
     result = await _convert(uri, **options)
-    text = _apply_pages(result, pages)
+    text = _apply_pages(result, pages, page_markers)
     stem = filename or os.path.basename(urlparse(uri).path) or "document"
     target = await asyncio.to_thread(
         _write_new_file,
@@ -332,12 +395,12 @@ def main():
     parser.add_argument(
         "--http",
         action="store_true",
-        help="Run the server with Streamable HTTP and SSE transport rather than STDIO (default: False)",
+        help="Serve over Streamable HTTP and SSE instead of stdio.",
     )
     parser.add_argument(
         "--sse",
         action="store_true",
-        help="(Deprecated) An alias for --http (default: False)",
+        help="Deprecated alias for --http.",
     )
     parser.add_argument(
         "--host", default=None, help="Host to bind to (default: 127.0.0.1)"
@@ -388,9 +451,7 @@ def main():
     )
 
     if not use_http and (args.host or args.port):
-        parser.error(
-            "Host and port arguments are only valid when using streamable HTTP or SSE transport (see: --http)."
-        )
+        parser.error("--host and --port need --http.")
         sys.exit(1)
 
     if use_http:
@@ -398,14 +459,10 @@ def main():
         if args.host and args.host not in ("127.0.0.1", "localhost"):
             print(
                 "\n"
-                "WARNING: The server is being bound to a non-localhost interface "
-                f"({host}).\n"
-                "This exposes the server to other machines on the network or Internet.\n"
-                "The server has NO authentication and runs with your user's privileges.\n"
-                "Any process or user that can reach this interface can fetch network\n"
-                "resources accessible to this user, and read files under any\n"
-                "--allow-file-root folders.\n"
-                "Only proceed if you understand the security implications.\n",
+                f"WARNING: binding to {host} exposes the server to other machines.\n"
+                "It has no authentication and runs as your user: anyone who can reach "
+                "it can fetch URLs as you and read files under every "
+                "--allow-file-root folder.\n",
                 file=sys.stderr,
             )
         starlette_app = create_starlette_app(mcp, host=host, debug=False)
