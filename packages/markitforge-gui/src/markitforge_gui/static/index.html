@@ -49,134 +49,14 @@
     </div>
   </header>
 
-  <main class="layout">
-    <aside class="sidebar" aria-label="Add files and options">
-      <section class="dropzone" id="dropzone" aria-labelledby="dz-title">
-        <svg class="dz-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-          <path d="M14 34h-2a8 8 0 0 1-1-15.9A11 11 0 0 1 32.4 15 9 9 0 0 1 36 34h-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M24 40V23m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <h2 id="dz-title" class="dz-title">Drop files here</h2>
-        <p class="dz-help" id="dz-help">PDF, Word, Excel, PowerPoint, web pages and more. Up to <span id="limit-mb">200</span>&nbsp;MB each.</p>
-        <div class="dz-buttons">
-          <button type="button" id="choose-btn" class="btn primary" aria-describedby="dz-help">Choose files</button>
-          <button type="button" id="folder-btn" class="btn" aria-describedby="dz-folder-help">Choose folder</button>
-        </div>
-        <p class="dz-help" id="dz-folder-help">Folders: up to <span id="folder-limit">500</span> files, hidden files skipped.</p>
-        <input type="file" id="file-input" multiple hidden>
-        <input type="file" id="folder-input" webkitdirectory multiple hidden>
-      </section>
-
-      <form id="url-form" class="url-form" novalidate>
-        <label for="url-input" class="label">Web page</label>
-        <div class="url-row">
-          <input id="url-input" name="url" type="url" inputmode="url" autocomplete="url" spellcheck="false"
-                 placeholder="https://" aria-describedby="url-help">
-          <button class="btn" type="submit">Convert</button>
-        </div>
-        <p id="url-help" class="help">An article, a Wikipedia page or a YouTube video.</p>
-      </form>
-
-      <details class="options" id="options">
-        <summary>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 5v4M8 15v4"/></svg>
-          Options
-        </summary>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-page-markers"> Page markers</label>
-          <p class="help">A line before every page, slide or sheet.</p>
-        </div>
-        <div class="option">
-          <label class="label" for="opt-table-format">Tables</label>
-          <select id="opt-table-format" aria-describedby="help-table-format">
-            <option value="markdown">Markdown</option>
-            <option value="html">HTML</option>
-            <option value="auto">HTML only for merged cells</option>
-          </select>
-          <p class="help" id="help-table-format">HTML keeps merged cells; Markdown is easier to read.</p>
-        </div>
-        <div class="option">
-          <label class="label" for="opt-pdf-backend">PDF engine</label>
-          <select id="opt-pdf-backend" aria-describedby="help-pdf-backend">
-            <option value="auto">Automatic</option>
-            <option value="pdfplumber">pdfplumber</option>
-            <option value="pdfminer">pdfminer, plain text</option>
-            <option value="docling">Docling, needs install</option>
-          </select>
-          <p class="help" id="help-pdf-backend">PDF files only.</p>
-        </div>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-hidden-sheets"> Include hidden sheets</label>
-          <p class="help">Excel files only.</p>
-        </div>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-headers-footers"> Include headers and footers</label>
-          <p class="help">Word files only.</p>
-        </div>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-keep-images"> Embed images</label>
-          <p class="help">Puts pictures inside the Markdown. Files get much larger.</p>
-        </div>
-        <p class="help options-note">Applies to files you convert from now on.</p>
-      </details>
-
-      <details class="options" id="ai-options">
-        <summary>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
-          Image and text recognition
-        </summary>
-        <p class="help ai-note" id="ai-privacy" role="note"></p>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-ocr"> Read scanned pages</label>
-          <p class="help">Turns pictures of text into text.</p>
-          <label class="label sub-label" for="opt-ocr-engine">Using</label>
-          <select id="opt-ocr-engine">
-            <option value="auto">Automatic</option>
-            <option value="tesseract">Tesseract, on this computer</option>
-            <option value="llm">The model below</option>
-          </select>
-        </div>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-describe-images"> Describe pictures</label>
-          <p class="help">A short description under each picture.</p>
-        </div>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-formulas"> Formulas as LaTeX</label>
-          <p class="help">PDF files only.</p>
-        </div>
-        <div class="option">
-          <label class="check"><input type="checkbox" id="opt-extract-images"> Save pictures as files</label>
-          <p class="help">Included in the .zip download. No model needed.</p>
-        </div>
-        <fieldset class="option provider">
-          <legend class="label">Model</legend>
-          <label class="check"><input type="radio" name="llm-provider" id="llm-local" value="local"> On this computer (Ollama)</label>
-          <label class="check"><input type="radio" name="llm-provider" id="llm-openai" value="openai"> Online service</label>
-          <label class="label sub-label" for="llm-base-url">Address</label>
-          <input type="url" id="llm-base-url" spellcheck="false" autocomplete="off" placeholder="http://localhost:11434/v1">
-          <label class="label sub-label" for="llm-model">Model</label>
-          <input type="text" id="llm-model" spellcheck="false" autocomplete="off" list="llm-models" placeholder="llama3.2-vision">
-          <datalist id="llm-models"></datalist>
-          <div id="llm-key-row" hidden>
-            <label class="label sub-label" for="llm-key">API key</label>
-            <input type="password" id="llm-key" spellcheck="false" autocomplete="off" aria-describedby="llm-key-help">
-            <p class="help" id="llm-key-help">Kept in memory only. Never written to disk.</p>
-            <p class="key-state" id="llm-key-state"></p>
-            <button type="button" id="llm-forget-key" class="btn small" hidden>Forget key</button>
-          </div>
-          <p class="help" id="llm-install" hidden>These options need the <code>openai</code> package: <code>pip install openai</code></p>
-          <div class="ai-buttons">
-            <button type="button" id="llm-save" class="btn small">Save</button>
-            <button type="button" id="llm-test" class="btn small">Test</button>
-          </div>
-          <p class="help" id="llm-status" role="status"></p>
-        </fieldset>
-      </details>
+  <main class="layout no-files">
+    <aside class="sidebar" id="sidebar" aria-label="Converted files">
 
       <section class="files" aria-labelledby="files-title">
         <div class="files-head">
           <h2 id="files-title">Files</h2>
           <div class="files-actions">
+            <button type="button" id="add-btn" class="btn small">Add files</button>
             <button type="button" id="clear-btn" class="btn small ghost" hidden>Clear list</button>
             <button type="button" id="clear-history-btn" class="btn small ghost" hidden>Clear history</button>
           </div>
@@ -188,15 +68,193 @@
 
     <section id="viewer" class="viewer" tabindex="-1" aria-label="Result">
       <div id="viewer-empty" class="viewer-empty">
-        <div class="empty-card">
-          <h1>Files to Markdown.</h1>
-          <p class="lede">Drop a document anywhere in this window.</p>
-          <ol class="steps">
-            <li><strong>Add a file</strong>, or paste a link.</li>
-            <li><strong>Check the result</strong> as a preview, as Markdown, or beside the original.</li>
-            <li><strong>Download</strong> the .md file, or copy the text.</li>
-          </ol>
-        </div>
+        <section class="hero" id="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">Files in. <span class="grad">Markdown</span> out.</h1>
+          <p class="lede">Drop a file anywhere in this window, or pick a format below.</p>
+          <div class="hero-actions">
+            <button type="button" id="hero-choose-btn" class="btn primary large">Choose files</button>
+            <button type="button" id="hero-folder-btn" class="btn large">Choose folder</button>
+          </div>
+          <div class="format-grid">
+            <button type="button" class="format-card" data-format="pdf" data-accept=".pdf,application/pdf">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6M9 9h2"/></svg></span>
+              <span class="format-title">PDF</span>
+              <span class="format-desc">Text, tables, headings and page markers. Scanned pages with recognition on.</span>
+            </button>
+            <button type="button" class="format-card" data-format="word" data-accept=".docx,.doc,.rtf,.odt,.pages">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 12h7M9 15.5h7M9 19h4"/></svg></span>
+              <span class="format-title">Word</span>
+              <span class="format-desc">Headings, lists, tables, images and equations from .docx, .doc, .rtf and .odt.</span>
+            </button>
+            <button type="button" class="format-card" data-format="ppt" data-accept=".pptx,.ppt,.odp,.key">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v12H3zM12 16v4M8 20h8M7 12l3-3 3 2 4-4"/></svg></span>
+              <span class="format-title">PowerPoint</span>
+              <span class="format-desc">One section per slide, with notes, tables and chart data.</span>
+            </button>
+            <button type="button" class="format-card" data-format="excel" data-accept=".xlsx,.xls,.ods,.csv,.tsv,.numbers">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14"/></svg></span>
+              <span class="format-title">Excel</span>
+              <span class="format-desc">Each sheet as a table. Also .csv, .tsv and OpenDocument spreadsheets.</span>
+            </button>
+            <button type="button" class="format-card" data-format="images" data-accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15.5 9.5h.01"/></svg></span>
+              <span class="format-title">Images</span>
+              <span class="format-desc">Photo details, and a description or the text in the picture with recognition on.</span>
+            </button>
+            <button type="button" class="format-card" data-format="email" data-accept=".eml,.msg,message/rfc822">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></span>
+              <span class="format-title">Email</span>
+              <span class="format-desc">Headers, body and attachments from .eml and Outlook .msg files.</span>
+            </button>
+            <button type="button" class="format-card" data-format="web">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
+              <span class="format-title">Web page</span>
+              <span class="format-desc">An article, a Wikipedia page or a YouTube video, by its address.</span>
+            </button>
+            <button type="button" class="format-card" data-format="more" data-accept=".zip,.epub,.html,.htm,.mht,.mhtml,.ipynb,.json,.xml,.txt,.md">
+              <span class="format-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16v13H4zM4 7l2-3h12l2 3M10 11h4"/></svg></span>
+              <span class="format-title">More</span>
+              <span class="format-desc">ZIP archives, EPUB books, saved web pages, notebooks, JSON, XML and text.</span>
+            </button>
+          </div>
+          <p class="hero-foot">
+            MarkitForge is licensed under the
+            <a href="https://github.com/Marcel-Bonifacio/MarkitForge/blob/main/LICENSE-APACHE" target="_blank" rel="noopener noreferrer">Apache License, Version 2.0</a>.
+            Portions derived from <a href="https://github.com/microsoft/markitdown" target="_blank" rel="noopener noreferrer">MarkItDown</a>,
+            Copyright &copy; Microsoft Corporation, remain licensed under the
+            <a href="https://github.com/Marcel-Bonifacio/MarkitForge/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
+          </p>
+        </section>
+        <section class="format-panel" id="format-panel" aria-labelledby="panel-title" hidden>
+          <button type="button" id="panel-back" class="btn ghost panel-back">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>
+            All formats
+          </button>
+          <div class="panel-head">
+            <span class="format-icon" id="panel-icon"></span>
+            <div>
+              <h2 id="panel-title" tabindex="-1"></h2>
+              <p class="help" id="panel-desc"></p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <section class="dropzone" id="dropzone" aria-labelledby="dz-title" data-formats="pdf word ppt excel images email more">
+              <svg class="dz-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                <path d="M14 34h-2a8 8 0 0 1-1-15.9A11 11 0 0 1 32.4 15 9 9 0 0 1 36 34h-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M24 40V23m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <h2 id="dz-title" class="dz-title">Drop files here</h2>
+              <p class="dz-help" id="dz-help"><span id="dz-kinds">PDF, Word, Excel, PowerPoint, web pages and more.</span> Up to <span id="limit-mb">200</span>&nbsp;MB each.</p>
+              <div class="dz-buttons">
+                <button type="button" id="choose-btn" class="btn primary" aria-describedby="dz-help">Choose files</button>
+                <button type="button" id="folder-btn" class="btn" aria-describedby="dz-folder-help">Choose folder</button>
+              </div>
+              <p class="dz-help" id="dz-folder-help">Folders: up to <span id="folder-limit">500</span> files, hidden files skipped.</p>
+              <input type="file" id="file-input" multiple hidden>
+              <input type="file" id="folder-input" webkitdirectory multiple hidden>
+            </section>
+            <form id="url-form" class="url-form" novalidate data-formats="web">
+              <label for="url-input" class="label">Web page</label>
+              <div class="url-row">
+                <input id="url-input" name="url" type="url" inputmode="url" autocomplete="url" spellcheck="false"
+                       placeholder="https://" aria-describedby="url-help">
+                <button class="btn" type="submit">Convert</button>
+              </div>
+              <p id="url-help" class="help">An article, a Wikipedia page or a YouTube video.</p>
+            </form>
+            <details class="options" id="options" open data-formats="pdf word ppt excel images email web more">
+              <summary>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 5v4M8 15v4"/></svg>
+                Options
+              </summary>
+              <div class="option" data-formats="pdf word ppt excel more">
+                <label class="check"><input type="checkbox" id="opt-page-markers"> Page markers</label>
+                <p class="help">A line before every page, slide or sheet.</p>
+              </div>
+              <div class="option" data-formats="pdf word ppt excel email web more">
+                <label class="label" for="opt-table-format">Tables</label>
+                <select id="opt-table-format" aria-describedby="help-table-format">
+                  <option value="markdown">Markdown</option>
+                  <option value="html">HTML</option>
+                  <option value="auto">HTML only for merged cells</option>
+                </select>
+                <p class="help" id="help-table-format">HTML keeps merged cells; Markdown is easier to read.</p>
+              </div>
+              <div class="option" data-formats="pdf">
+                <label class="label" for="opt-pdf-backend">PDF engine</label>
+                <select id="opt-pdf-backend">
+                  <option value="auto">Automatic</option>
+                  <option value="pdfplumber">pdfplumber</option>
+                  <option value="pdfminer">pdfminer, plain text</option>
+                  <option value="docling">Docling, needs install</option>
+                </select>
+              </div>
+              <div class="option" data-formats="excel">
+                <label class="check"><input type="checkbox" id="opt-hidden-sheets"> Include hidden sheets</label>
+              </div>
+              <div class="option" data-formats="word">
+                <label class="check"><input type="checkbox" id="opt-headers-footers"> Include headers and footers</label>
+              </div>
+              <div class="option" data-formats="pdf word ppt images email web more">
+                <label class="check"><input type="checkbox" id="opt-keep-images"> Embed images</label>
+                <p class="help">Puts pictures inside the Markdown. Files get much larger.</p>
+              </div>
+              <p class="help options-note">Applies to files you convert from now on.</p>
+            </details>
+            <details class="options" id="ai-options" data-formats="pdf word ppt images email web more">
+              <summary>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+                Image and text recognition
+              </summary>
+              <p class="help ai-note" id="ai-privacy" role="note"></p>
+              <div class="option" data-formats="pdf images more">
+                <label class="check"><input type="checkbox" id="opt-ocr"> Read scanned pages</label>
+                <p class="help">Turns pictures of text into text.</p>
+                <label class="label sub-label" for="opt-ocr-engine">Using</label>
+                <select id="opt-ocr-engine">
+                  <option value="auto">Automatic</option>
+                  <option value="tesseract">Tesseract, on this computer</option>
+                  <option value="llm">The model below</option>
+                </select>
+              </div>
+              <div class="option" data-formats="pdf word ppt images email web more">
+                <label class="check"><input type="checkbox" id="opt-describe-images"> Describe pictures</label>
+                <p class="help">A short description under each picture.</p>
+              </div>
+              <div class="option" data-formats="pdf">
+                <label class="check"><input type="checkbox" id="opt-formulas"> Formulas as LaTeX</label>
+                <p class="help">Needs the model below.</p>
+              </div>
+              <div class="option" data-formats="pdf word ppt images email web more">
+                <label class="check"><input type="checkbox" id="opt-extract-images"> Save pictures as files</label>
+                <p class="help">Included in the .zip download. No model needed.</p>
+              </div>
+              <fieldset class="option provider">
+                <legend class="label">Model</legend>
+                <label class="check"><input type="radio" name="llm-provider" id="llm-local" value="local"> On this computer (Ollama)</label>
+                <label class="check"><input type="radio" name="llm-provider" id="llm-openai" value="openai"> Online service</label>
+                <label class="label sub-label" for="llm-base-url">Address</label>
+                <input type="url" id="llm-base-url" spellcheck="false" autocomplete="off" placeholder="http://localhost:11434/v1">
+                <label class="label sub-label" for="llm-model">Model</label>
+                <input type="text" id="llm-model" spellcheck="false" autocomplete="off" list="llm-models" placeholder="llama3.2-vision">
+                <datalist id="llm-models"></datalist>
+                <div id="llm-key-row" hidden>
+                  <label class="label sub-label" for="llm-key">API key</label>
+                  <input type="password" id="llm-key" spellcheck="false" autocomplete="off" aria-describedby="llm-key-help">
+                  <p class="help" id="llm-key-help">Kept in memory only. Never written to disk.</p>
+                  <p class="key-state" id="llm-key-state"></p>
+                  <button type="button" id="llm-forget-key" class="btn small" hidden>Forget key</button>
+                </div>
+                <p class="help" id="llm-install" hidden>These options need the <code>openai</code> package: <code>pip install openai</code></p>
+                <div class="ai-buttons">
+                  <button type="button" id="llm-save" class="btn small">Save</button>
+                  <button type="button" id="llm-test" class="btn small">Test</button>
+                </div>
+                <p class="help" id="llm-status" role="status"></p>
+              </fieldset>
+            </details>
+          </div>
+        </section>
       </div>
 
       <div id="viewer-status" class="viewer-status" hidden>

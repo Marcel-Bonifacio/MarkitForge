@@ -386,7 +386,7 @@
 
   function fail(item, err) {
     item.status = "error";
-    item.error = err && err.error ? err : { error: "Something went wrong." };
+    item.error = err && err.error ? err : { error: "The conversion failed." };
     announce(`${item.name} could not be converted. ${item.error.error}`);
     updateItem(item);
     if (!selectedItem()) select(item.key, false);
@@ -730,6 +730,8 @@
     const list = $("file-list");
     list.replaceChildren(...state.items.map(itemNode));
     $("files-empty").hidden = state.items.length > 0;
+    // The file list only has a place once there is something in it.
+    document.querySelector(".layout").classList.toggle("no-files", state.items.length === 0);
     updateButtons();
   }
 
@@ -815,7 +817,7 @@
       $("viewer-error").classList.toggle("cancelled", item.status === "cancelled");
       const err = item.error || {};
       $("error-title").textContent = item.status === "cancelled" ? `${item.name} was cancelled` : `Couldn't convert ${item.name}`;
-      $("error-message").textContent = err.error || "Something went wrong.";
+      $("error-message").textContent = err.error || "The conversion failed.";
       $("error-hint").hidden = !err.hint;
       $("error-hint").textContent = err.hint || "";
       $("error-hint").classList.toggle("code", /pip install|\n/.test(err.hint || ""));
@@ -1352,13 +1354,55 @@
       .catch(() => {});
 
     const fileInput = $("file-input");
-    $("choose-btn").addEventListener("click", () => fileInput.click());
+    // Inside a format panel the picker is narrowed to that format; the hero buttons open it wide.
+    let panelAccept = "";
+    const pickFiles = (accept) => { fileInput.accept = accept || ""; fileInput.click(); };
+    $("choose-btn").addEventListener("click", () => pickFiles(panelAccept));
+    $("hero-choose-btn").addEventListener("click", () => pickFiles(""));
+
+    // Each format card opens a panel holding the drop zone and the options that apply to it.
+    const hero = $("hero");
+    const panel = $("format-panel");
+    let openedFrom = null;
+    const appliesTo = (el, key) => (el.dataset.formats || "").split(" ").includes(key);
+    function openFormat(card) {
+      const key = card.dataset.format;
+      const title = card.querySelector(".format-title").textContent;
+      panelAccept = card.dataset.accept || "";
+      $("panel-icon").replaceChildren(card.querySelector(".format-icon svg").cloneNode(true));
+      $("panel-title").textContent = title;
+      $("panel-desc").textContent = card.querySelector(".format-desc").textContent;
+      for (const el of panel.querySelectorAll("[data-formats]")) el.hidden = !appliesTo(el, key);
+      $("dz-title").textContent = key === "more" ? "Drop files here" : key === "images" ? "Drop images here" : `Drop ${title} files here`;
+      $("dz-kinds").hidden = key !== "more";
+      hero.hidden = true;
+      panel.hidden = false;
+      openedFrom = card;
+      (key === "web" ? $("url-input") : $("panel-title")).focus();
+    }
+    function showHero() {
+      panel.hidden = true;
+      hero.hidden = false;
+      panelAccept = "";
+      if (openedFrom) { openedFrom.focus(); openedFrom = null; }
+    }
+    for (const card of document.querySelectorAll(".format-card")) {
+      card.addEventListener("click", () => openFormat(card));
+    }
+    $("panel-back").addEventListener("click", showHero);
+    $("add-btn").addEventListener("click", () => {
+      select(null, false);
+      showHero();
+      $("viewer").scrollIntoView({ block: "start" });
+    });
     fileInput.addEventListener("change", () => {
       addFiles(fileInput.files);
       fileInput.value = "";
+      fileInput.accept = "";
     });
     const folderInput = $("folder-input");
     $("folder-btn").addEventListener("click", () => folderInput.click());
+    $("hero-folder-btn").addEventListener("click", () => folderInput.click());
     folderInput.addEventListener("change", () => {
       addFolderFiles(folderInput.files);
       folderInput.value = "";

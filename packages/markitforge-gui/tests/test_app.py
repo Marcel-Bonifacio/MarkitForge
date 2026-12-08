@@ -5,6 +5,7 @@
 import io
 import json
 import os
+import re
 import tempfile
 import zipfile
 from pathlib import Path
@@ -44,7 +45,39 @@ def test_index_served_with_csp(client: TestClient) -> None:
     assert "unsafe-inline" not in csp
     assert res.headers["x-content-type-options"] == "nosniff"
     for asset in ("/static/app.js", "/static/app.css", "/static/favicon.svg"):
-        assert client.get(asset).status_code == 200
+        res = client.get(asset)
+        assert res.status_code == 200
+        # Revalidated on every load, so a new build never runs with an old script.
+        assert res.headers["cache-control"] == "no-cache"
+        assert "etag" in res.headers
+
+
+def test_start_screen_holds_the_format_panels(client: TestClient) -> None:
+    page = client.get("/").text
+    # Every format card names a format, and the panel has controls for each one.
+    tagged = re.findall(r'data-formats="([^"]*)"', page)
+    for key in ("pdf", "word", "ppt", "excel", "images", "email", "web", "more"):
+        assert f'data-format="{key}"' in page
+        assert any(key in value.split() for value in tagged)
+    panel = page.split('id="format-panel"', 1)[1].split("</section>\n      </div>", 1)[
+        0
+    ]
+    for control in (
+        'id="dropzone"',
+        'id="url-form"',
+        'id="options"',
+        'id="ai-options"',
+    ):
+        assert control in panel
+    assert 'id="add-btn"' in page
+    assert '<main class="layout no-files">' in page
+    # The start screen names both licences and links to their texts.
+    assert "Apache License, Version 2.0" in page and "MIT License" in page
+    assert "Copyright &copy; Microsoft Corporation" in page
+    assert (
+        'href="https://github.com/Marcel-Bonifacio/MarkitForge/blob/main/LICENSE-APACHE"'
+        in page
+    )
 
 
 def test_info(client: TestClient) -> None:

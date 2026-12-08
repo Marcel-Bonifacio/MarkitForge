@@ -580,11 +580,13 @@ class SecurityHeadersMiddleware:
                 for key, value in extra:
                     if key not in present:
                         headers.append((key, value))
-                if (
-                    scope["path"].startswith("/api/")
-                    and b"cache-control" not in present
-                ):
-                    headers.append((b"cache-control", b"no-store"))
+                if b"cache-control" not in present:
+                    if scope["path"].startswith("/api/"):
+                        headers.append((b"cache-control", b"no-store"))
+                    elif scope["path"].startswith("/static/"):
+                        # Revalidate every load: the ETag answers 304 when the
+                        # file is unchanged, and a new build is never stale.
+                        headers.append((b"cache-control", b"no-cache"))
                 message["headers"] = headers
             await send(message)
 
