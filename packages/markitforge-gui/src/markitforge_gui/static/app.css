@@ -357,7 +357,7 @@ input::placeholder { color: var(--faint); }
 
 .viewer-empty, .viewer-status, .viewer-error {
   flex: 1; display: flex; align-items: flex-start; justify-content: center;
-  padding: 36px 16px 48px;
+  padding: 28px 16px 40px;
 }
 .viewer-empty { overflow-y: auto; min-height: 0; }
 .viewer-status { align-items: center; flex-direction: column; gap: 14px; color: var(--muted); }
@@ -365,7 +365,7 @@ input::placeholder { color: var(--faint); }
 
 .hero { width: 100%; max-width: 1040px; text-align: center; }
 .hero h1 {
-  margin: 20px 0 14px; font-size: clamp(32px, 4.4vw, 50px); font-weight: 800;
+  margin: 8px 0 14px; font-size: clamp(32px, 4.4vw, 50px); font-weight: 800;
   letter-spacing: -.03em; line-height: 1.08;
 }
 .hero .grad {
@@ -373,7 +373,7 @@ input::placeholder { color: var(--faint); }
 }
 .hero .lede { margin: 0 auto 26px; max-width: 560px; font-size: 16.5px; color: var(--muted); }
 .hero-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 36px; }
-.hero-foot { margin: 28px auto 0; max-width: 560px; font-size: 12.5px; color: var(--faint); }
+.hero-foot { margin: 24px auto 0; max-width: 720px; font-size: 12.5px; line-height: 1.5; color: var(--faint); }
 .hero-foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .hero-foot a:hover { color: var(--accent); }
 
